@@ -1,34 +1,40 @@
-import Versions from './components/Versions'
-import electronLogo from './assets/electron.svg'
+import { HashRouter, Routes, Route, Link } from 'react-router-dom';
+import Karatecas from './components/Karatecas/Karatecas';
+import Pagos from './components/Pagos/Pagos';
+import Grupos from './components/Grupos/Grupos';
+import Horarios from './components/Horarios/Horarios';
+import Examenes from './components/Examenes/Examenes';
 
 function App() {
-  const ipcHandle = () => window.electron.ipcRenderer.send('ping')
-
   return (
-    <>
-      <img alt="logo" className="logo" src={electronLogo} />
-      <div className="creator">Powered by electron-vite</div>
-      <div className="text">
-        Build an Electron app with <span className="react">React</span>
+    <HashRouter>
+      <div style={{ display: 'flex', height: '100vh' }}>
+        
+        {/* MENÚ LATERAL BÁSICO */}
+        <nav style={{ width: '200px', background: '#2c3e50', padding: '20px' }}>
+          <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+            <li style={{ marginBottom: '15px' }}><Link to="/" style={{ color: 'white', textDecoration: 'none' }}>Karatecas</Link></li>
+            <li style={{ marginBottom: '15px' }}><Link to="/pagos" style={{ color: 'white', textDecoration: 'none' }}>Pagos</Link></li>
+            <li style={{ marginBottom: '15px' }}><Link to="/grupos" style={{ color: 'white', textDecoration: 'none' }}>Grupos</Link></li>
+            <li style={{ marginBottom: '15px' }}><Link to="/horarios" style={{ color: 'white', textDecoration: 'none' }}>Horarios</Link></li>
+            <li><Link to="/examenes" style={{ color: 'white', textDecoration: 'none' }}>Exámenes</Link></li>
+          </ul>
+        </nav>
+
+        {/* CONTENIDO PRINCIPAL DONDE CARGAN LAS PANTALLAS */}
+        <main style={{ flex: 1, padding: '20px', background: '#ecf0f1' }}>
+          <Routes>
+            <Route path="/" element={<Karatecas />} />
+            <Route path="/pagos" element={<Pagos />} />
+            <Route path="/grupos" element={<Grupos />} />
+            <Route path="/horarios" element={<Horarios />} />
+            <Route path="/examenes" element={<Examenes />} />
+          </Routes>
+        </main>
+
       </div>
-      <p className="tip">
-        Please try pressing <code>F12</code> to open the devTool
-      </p>
-      <div className="actions">
-        <div className="action">
-          <a href="https://electron-vite.org/" target="_blank" rel="noreferrer">
-            Documentation
-          </a>
-        </div>
-        <div className="action">
-          <a target="_blank" rel="noreferrer" onClick={ipcHandle}>
-            Send IPC
-          </a>
-        </div>
-      </div>
-      <Versions></Versions>
-    </>
-  )
+    </HashRouter>
+  );
 }
 
-export default App
+export default App;

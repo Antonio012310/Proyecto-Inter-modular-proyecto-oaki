@@ -1,7 +1,8 @@
-import { app, shell, BrowserWindow, ipcMain } from 'electron'
-import { join } from 'path'
-import { electronApp, optimizer, is } from '@electron-toolkit/utils'
-import icon from '../../resources/icon.png?asset'
+import { app, shell, BrowserWindow, ipcMain } from 'electron';
+import { join } from 'path';
+import { electronApp, optimizer, is } from '@electron-toolkit/utils';
+import icon from '../../resources/icon.png?asset';
+import { initDB, getKaratecas, addKarateca, deleteKarateca, updateKarateca} from './database';
 
 function createWindow() {
   // Create the browser window.
@@ -41,6 +42,15 @@ function createWindow() {
 app.whenReady().then(() => {
   // Set app user model id for windows
   electronApp.setAppUserModelId('com.electron')
+
+  // Inicializamos la base de datos
+  initDB();
+
+  // Escuchamos las peticiones que lleguen desde React
+  ipcMain.handle('get-karatecas', () => getKaratecas());
+  ipcMain.handle('add-karateca', (event, data) => addKarateca(data));
+  ipcMain.handle('delete-karateca', (event, id) => deleteKarateca(id));
+  ipcMain.handle('update-karateca', (event, id, data) => updateKarateca(id, data));
 
   // Default open or close DevTools by F12 in development
   // and ignore CommandOrControl + R in production.
