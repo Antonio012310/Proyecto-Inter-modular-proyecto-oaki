@@ -10,11 +10,17 @@ const api = {}
 if (process.contextIsolated) {
   try {
     contextBridge.exposeInMainWorld('api', {
-      // Aquí declaramos los métodos que React podrá usar
+      // Karatecas
       getKaratecas: () => ipcRenderer.invoke('get-karatecas'),
       addKarateca: (data) => ipcRenderer.invoke('add-karateca', data),
+      updateKarateca: (data) => ipcRenderer.invoke('update-karateca', data),
       deleteKarateca: (id) => ipcRenderer.invoke('delete-karateca', id),
-      updateKarateca: (id, data) => ipcRenderer.invoke('update-karateca', id, data),
+      
+      // Pagos
+      getPagos: () => ipcRenderer.invoke('get-pagos'),
+      addPago: (data) => ipcRenderer.invoke('add-pago', data),
+      updatePago: (data) => ipcRenderer.invoke('update-pago', data),
+      deletePago: (id) => ipcRenderer.invoke('delete-pago', id)
     })
     contextBridge.exposeInMainWorld('api', api)
   } catch (error) {

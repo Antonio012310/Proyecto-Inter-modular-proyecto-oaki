@@ -2,7 +2,7 @@ import { app, shell, BrowserWindow, ipcMain } from 'electron';
 import { join } from 'path';
 import { electronApp, optimizer, is } from '@electron-toolkit/utils';
 import icon from '../../resources/icon.png?asset';
-import { initDB, getKaratecas, addKarateca, deleteKarateca, updateKarateca} from './database';
+import { initDB, getKaratecas, addKarateca, updateKarateca, deleteKarateca, getPagos, addPago, updatePago, deletePago } from './database';
 
 function createWindow() {
   // Create the browser window.
@@ -46,11 +46,17 @@ app.whenReady().then(() => {
   // Inicializamos la base de datos
   initDB();
 
-  // Escuchamos las peticiones que lleguen desde React
+  // Metodos de Karatecas
   ipcMain.handle('get-karatecas', () => getKaratecas());
   ipcMain.handle('add-karateca', (event, data) => addKarateca(data));
   ipcMain.handle('delete-karateca', (event, id) => deleteKarateca(id));
   ipcMain.handle('update-karateca', (event, id, data) => updateKarateca(id, data));
+
+  // Metodos de pagos
+  ipcMain.handle('get-pagos', () => getPagos())
+  ipcMain.handle('add-pago', (event, data) => addPago(data))
+  ipcMain.handle('update-pago', (event, data) => updatePago(data))
+  ipcMain.handle('delete-pago', (event, id) => deletePago(id))
 
   // Default open or close DevTools by F12 in development
   // and ignore CommandOrControl + R in production.
