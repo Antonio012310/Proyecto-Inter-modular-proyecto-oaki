@@ -6,7 +6,7 @@ const dbPath = path.join(app.getPath('userData'), 'oaki_club.db')
 const db = new Database(dbPath)
 
 export function initDB() {
-  // 1. Tabla de Karatecas (Ya la teníamos)
+  // TABLA 1: KARATECAS (Ahora con grupo_id)
   const createKaratecasTable = `
     CREATE TABLE IF NOT EXISTS karatecas (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -23,13 +23,14 @@ export function initDB() {
       titulaciones TEXT,
       categoria TEXT,
       ficha_medica TEXT,
-      tutor_legal TEXT
+      tutor_legal TEXT,
+      grupo_id INTEGER, -- NUEVO CAMPO: Conecta al alumno con su grupo
+      FOREIGN KEY (grupo_id) REFERENCES grupos (id) ON DELETE SET NULL
     );
   `
   db.exec(createKaratecasTable)
 
-  // 2. NUEVA Tabla de Pagos
-  // Usamos FOREIGN KEY para conectarla con el karateca asociado
+  // TABLA 2: PAGOS
   const createPagosTable = `
     CREATE TABLE IF NOT EXISTS pagos (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -42,93 +43,48 @@ export function initDB() {
     );
   `
   db.exec(createPagosTable)
-  
-  console.log('Base de datos (Karatecas y Pagos) inicializada correctamente en:', dbPath)
+
+  // TABLA 3: GRUPOS
+  const createGruposTable = `
+    CREATE TABLE IF NOT EXISTS grupos (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      nombre TEXT NOT NULL,
+      tipo_grupo TEXT NOT NULL,
+      tutor_id INTEGER,
+      FOREIGN KEY (tutor_id) REFERENCES karatecas (id) ON DELETE SET NULL
+    );
+  `
+  db.exec(createGruposTable)
+  console.log('✅ Base de datos inicializada.')
 }
 
-// ==========================================
-// FUNCIONES DE KARATECAS (Sin cambios)
-// ==========================================
-export function getKaratecas() {
-  const stmt = db.prepare('SELECT * FROM karatecas')
-  return stmt.all()
+// === FUNCIONES CRUD DE KARATECAS ===
+export function getKaratecas() { 
+  // Hacemos JOIN para traer el nombre del grupo
+  return db.prepare(`
+    SELECT karatecas.*, grupos.nombre as nombre_grupo 
+    FROM karatecas 
+    LEFT JOIN grupos ON karatecas.grupo_id = grupos.id
+  `).all() 
 }
-
 export function addKarateca(data) {
-  const stmt = db.prepare(`
-    INSERT INTO karatecas (
-      nombre_apellidos, dni, fecha_nacimiento, direccion, telefono, email, 
-      licencia_federativa, proteccion_datos, tipo, grados, titulaciones, categoria, ficha_medica, tutor_legal
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `)
-  const info = stmt.run(
-    data.nombre_apellidos, data.dni, data.fecha_nacimiento, data.direccion, data.telefono, data.email, 
-    data.licencia_federativa, data.proteccion_datos, data.tipo, data.grados, data.titulaciones, data.categoria, data.ficha_medica, data.tutor_legal
-  )
-  return info.lastInsertRowid
+  const stmt = db.prepare(`INSERT INTO karatecas (nombre_apellidos, dni, fecha_nacimiento, direccion, telefono, email, licencia_federativa, proteccion_datos, tipo, grados, titulaciones, categoria, ficha_medica, tutor_legal, grupo_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+  return stmt.run(data.nombre_apellidos, data.dni, data.fecha_nacimiento, data.direccion, data.telefono, data.email, data.licencia_federativa, data.proteccion_datos, data.tipo, data.grados, data.titulaciones, data.categoria, data.ficha_medica, data.tutor_legal, data.grupo_id).lastInsertRowid
 }
-
 export function updateKarateca(data) {
-  const stmt = db.prepare(`
-    UPDATE karatecas SET 
-      nombre_apellidos = ?, dni = ?, fecha_nacimiento = ?, direccion = ?, telefono = ?, email = ?, 
-      licencia_federativa = ?, proteccion_datos = ?, tipo = ?, grados = ?, titulaciones = ?, categoria = ?, ficha_medica = ?, tutor_legal = ?
-    WHERE id = ?
-  `)
-  const info = stmt.run(
-    data.nombre_apellidos, data.dni, data.fecha_nacimiento, data.direccion, data.telefono, data.email, 
-    data.licencia_federativa, data.proteccion_datos, data.tipo, data.grados, data.titulaciones, data.categoria, data.ficha_medica, data.tutor_legal,
-    data.id
-  )
-  return info.changes
+  const stmt = db.prepare(`UPDATE karatecas SET nombre_apellidos = ?, dni = ?, fecha_nacimiento = ?, direccion = ?, telefono = ?, email = ?, licencia_federativa = ?, proteccion_datos = ?, tipo = ?, grados = ?, titulaciones = ?, categoria = ?, ficha_medica = ?, tutor_legal = ?, grupo_id = ? WHERE id = ?`)
+  return stmt.run(data.nombre_apellidos, data.dni, data.fecha_nacimiento, data.direccion, data.telefono, data.email, data.licencia_federativa, data.proteccion_datos, data.tipo, data.grados, data.titulaciones, data.categoria, data.ficha_medica, data.tutor_legal, data.grupo_id, data.id).changes
 }
+export function deleteKarateca(id) { return db.prepare('DELETE FROM karatecas WHERE id = ?').run(id).changes }
 
-export function deleteKarateca(id) {
-  const stmt = db.prepare('DELETE FROM karatecas WHERE id = ?')
-  const info = stmt.run(id)
-  return info.changes
-}
+// === FUNCIONES CRUD DE PAGOS ===
+export function getPagos() { return db.prepare('SELECT pagos.*, karatecas.nombre_apellidos FROM pagos JOIN karatecas ON pagos.karateca_id = karatecas.id ORDER BY pagos.fecha DESC').all() }
+export function addPago(data) { return db.prepare('INSERT INTO pagos (karateca_id, tipo_pago, fecha, importe, estado) VALUES (?, ?, ?, ?, ?)').run(data.karateca_id, data.tipo_pago, data.fecha, data.importe, data.estado).lastInsertRowid }
+export function updatePago(data) { return db.prepare('UPDATE pagos SET karateca_id = ?, tipo_pago = ?, fecha = ?, importe = ?, estado = ? WHERE id = ?').run(data.karateca_id, data.tipo_pago, data.fecha, data.importe, data.estado, data.id).changes }
+export function deletePago(id) { return db.prepare('DELETE FROM pagos WHERE id = ?').run(id).changes }
 
-// ==========================================
-// NUEVAS FUNCIONES DE PAGOS
-// ==========================================
-
-// Leer pagos (Hacemos un JOIN para traer también el nombre del karateca)
-export function getPagos() {
-  const stmt = db.prepare(`
-    SELECT pagos.*, karatecas.nombre_apellidos 
-    FROM pagos 
-    JOIN karatecas ON pagos.karateca_id = karatecas.id
-    ORDER BY pagos.fecha DESC
-  `)
-  return stmt.all()
-}
-
-// Añadir un pago
-export function addPago(data) {
-  const stmt = db.prepare(`
-    INSERT INTO pagos (karateca_id, tipo_pago, fecha, importe, estado)
-    VALUES (?, ?, ?, ?, ?)
-  `)
-  const info = stmt.run(data.karateca_id, data.tipo_pago, data.fecha, data.importe, data.estado)
-  return info.lastInsertRowid
-}
-
-// Actualizar un pago (por ejemplo, pasarlo de pendiente a pagado)
-export function updatePago(data) {
-  const stmt = db.prepare(`
-    UPDATE pagos SET karateca_id = ?, tipo_pago = ?, fecha = ?, importe = ?, estado = ?
-    WHERE id = ?
-  `)
-  const info = stmt.run(data.karateca_id, data.tipo_pago, data.fecha, data.importe, data.estado, data.id)
-  return info.changes
-}
-
-// Eliminar un pago
-export function deletePago(id) {
-  const stmt = db.prepare('DELETE FROM pagos WHERE id = ?')
-  const info = stmt.run(id)
-  return info.changes
-}
-
-export default db
+// === FUNCIONES CRUD DE GRUPOS ===
+export function getGrupos() { return db.prepare('SELECT grupos.*, karatecas.nombre_apellidos as nombre_tutor FROM grupos LEFT JOIN karatecas ON grupos.tutor_id = karatecas.id').all() }
+export function addGrupo(data) { return db.prepare('INSERT INTO grupos (nombre, tipo_grupo, tutor_id) VALUES (?, ?, ?)').run(data.nombre, data.tipo_grupo, data.tutor_id).lastInsertRowid }
+export function updateGrupo(data) { return db.prepare('UPDATE grupos SET nombre = ?, tipo_grupo = ?, tutor_id = ? WHERE id = ?').run(data.nombre, data.tipo_grupo, data.tutor_id, data.id).changes }
+export function deleteGrupo(id) { return db.prepare('DELETE FROM grupos WHERE id = ?').run(id).changes }

@@ -2,7 +2,9 @@ import { app, shell, BrowserWindow, ipcMain } from 'electron';
 import { join } from 'path';
 import { electronApp, optimizer, is } from '@electron-toolkit/utils';
 import icon from '../../resources/icon.png?asset';
-import { initDB, getKaratecas, addKarateca, updateKarateca, deleteKarateca, getPagos, addPago, updatePago, deletePago } from './database';
+import { initDB, getKaratecas, addKarateca, updateKarateca, deleteKarateca, 
+         getPagos, addPago, updatePago, deletePago,
+         addGrupo, updateGrupo, deleteGrupo, getGrupos } from './database';
 
 function createWindow() {
   // Create the browser window.
@@ -57,6 +59,12 @@ app.whenReady().then(() => {
   ipcMain.handle('add-pago', (event, data) => addPago(data))
   ipcMain.handle('update-pago', (event, data) => updatePago(data))
   ipcMain.handle('delete-pago', (event, id) => deletePago(id))
+
+  // Metodos de grupos
+  ipcMain.handle('get-grupos', () => getGrupos())
+  ipcMain.handle('add-grupo', (event, data) => addGrupo(data))
+  ipcMain.handle('update-grupo', (event, data) => updateGrupo(data))
+  ipcMain.handle('delete-grupo', (event, id) => deleteGrupo(id))
 
   // Default open or close DevTools by F12 in development
   // and ignore CommandOrControl + R in production.

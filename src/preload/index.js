@@ -20,7 +20,13 @@ if (process.contextIsolated) {
       getPagos: () => ipcRenderer.invoke('get-pagos'),
       addPago: (data) => ipcRenderer.invoke('add-pago', data),
       updatePago: (data) => ipcRenderer.invoke('update-pago', data),
-      deletePago: (id) => ipcRenderer.invoke('delete-pago', id)
+      deletePago: (id) => ipcRenderer.invoke('delete-pago', id),
+
+      // Grupos (NUEVOS)
+      getGrupos: () => ipcRenderer.invoke('get-grupos'),
+      addGrupo: (data) => ipcRenderer.invoke('add-grupo', data),
+      updateGrupo: (data) => ipcRenderer.invoke('update-grupo', data),
+      deleteGrupo: (id) => ipcRenderer.invoke('delete-grupo', id),
     })
     contextBridge.exposeInMainWorld('api', api)
   } catch (error) {
