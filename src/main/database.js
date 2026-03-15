@@ -6,7 +6,7 @@ const dbPath = path.join(app.getPath('userData'), 'oaki_club.db')
 const db = new Database(dbPath)
 
 export function initDB() {
-  // TABLA 1: KARATECAS (Ahora con grupo_id)
+  // TABLA 1: KARATECAS
   const createKaratecasTable = `
     CREATE TABLE IF NOT EXISTS karatecas (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -24,7 +24,7 @@ export function initDB() {
       categoria TEXT,
       ficha_medica TEXT,
       tutor_legal TEXT,
-      grupo_id INTEGER, -- NUEVO CAMPO: Conecta al alumno con su grupo
+      grupo_id INTEGER,
       FOREIGN KEY (grupo_id) REFERENCES grupos (id) ON DELETE SET NULL
     );
   `
@@ -55,25 +55,39 @@ export function initDB() {
     );
   `
   db.exec(createGruposTable)
-  console.log('✅ Base de datos inicializada.')
+
+  // TABLA 4: HORARIOS (¡LA NUEVA TABLA!)
+  const createHorariosTable = `
+    CREATE TABLE IF NOT EXISTS horarios (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      grupo_id INTEGER NOT NULL,
+      dia_semana TEXT NOT NULL,
+      hora_inicio TEXT NOT NULL,
+      hora_fin TEXT NOT NULL,
+      FOREIGN KEY (grupo_id) REFERENCES grupos (id) ON DELETE CASCADE
+    );
+  `
+  db.exec(createHorariosTable)
+
+  console.log('Base de datos inicializada (con tabla de Horarios).')
 }
 
 // === FUNCIONES CRUD DE KARATECAS ===
-export function getKaratecas() { 
-  // Hacemos JOIN para traer el nombre del grupo
-  return db.prepare(`
-    SELECT karatecas.*, grupos.nombre as nombre_grupo 
-    FROM karatecas 
-    LEFT JOIN grupos ON karatecas.grupo_id = grupos.id
-  `).all() 
-}
+export function getKaratecas() { return db.prepare('SELECT karatecas.*, grupos.nombre as nombre_grupo FROM karatecas LEFT JOIN grupos ON karatecas.grupo_id = grupos.id').all() }
 export function addKarateca(data) {
+  // Convertimos el texto vacío de React en un NULL real para SQLite
+  const grupoIdSeguro = data.grupo_id === '' ? null : data.grupo_id;
+
   const stmt = db.prepare(`INSERT INTO karatecas (nombre_apellidos, dni, fecha_nacimiento, direccion, telefono, email, licencia_federativa, proteccion_datos, tipo, grados, titulaciones, categoria, ficha_medica, tutor_legal, grupo_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-  return stmt.run(data.nombre_apellidos, data.dni, data.fecha_nacimiento, data.direccion, data.telefono, data.email, data.licencia_federativa, data.proteccion_datos, data.tipo, data.grados, data.titulaciones, data.categoria, data.ficha_medica, data.tutor_legal, data.grupo_id).lastInsertRowid
+  return stmt.run(data.nombre_apellidos, data.dni, data.fecha_nacimiento, data.direccion, data.telefono, data.email, data.licencia_federativa, data.proteccion_datos, data.tipo, data.grados, data.titulaciones, data.categoria, data.ficha_medica, data.tutor_legal, grupoIdSeguro).lastInsertRowid
 }
+
 export function updateKarateca(data) {
+  // Convertimos el texto vacío de React en un NULL real para SQLite
+  const grupoIdSeguro = data.grupo_id === '' ? null : data.grupo_id;
+
   const stmt = db.prepare(`UPDATE karatecas SET nombre_apellidos = ?, dni = ?, fecha_nacimiento = ?, direccion = ?, telefono = ?, email = ?, licencia_federativa = ?, proteccion_datos = ?, tipo = ?, grados = ?, titulaciones = ?, categoria = ?, ficha_medica = ?, tutor_legal = ?, grupo_id = ? WHERE id = ?`)
-  return stmt.run(data.nombre_apellidos, data.dni, data.fecha_nacimiento, data.direccion, data.telefono, data.email, data.licencia_federativa, data.proteccion_datos, data.tipo, data.grados, data.titulaciones, data.categoria, data.ficha_medica, data.tutor_legal, data.grupo_id, data.id).changes
+  return stmt.run(data.nombre_apellidos, data.dni, data.fecha_nacimiento, data.direccion, data.telefono, data.email, data.licencia_federativa, data.proteccion_datos, data.tipo, data.grados, data.titulaciones, data.categoria, data.ficha_medica, data.tutor_legal, grupoIdSeguro, data.id).changes
 }
 export function deleteKarateca(id) { return db.prepare('DELETE FROM karatecas WHERE id = ?').run(id).changes }
 
@@ -88,3 +102,25 @@ export function getGrupos() { return db.prepare('SELECT grupos.*, karatecas.nomb
 export function addGrupo(data) { return db.prepare('INSERT INTO grupos (nombre, tipo_grupo, tutor_id) VALUES (?, ?, ?)').run(data.nombre, data.tipo_grupo, data.tutor_id).lastInsertRowid }
 export function updateGrupo(data) { return db.prepare('UPDATE grupos SET nombre = ?, tipo_grupo = ?, tutor_id = ? WHERE id = ?').run(data.nombre, data.tipo_grupo, data.tutor_id, data.id).changes }
 export function deleteGrupo(id) { return db.prepare('DELETE FROM grupos WHERE id = ?').run(id).changes }
+
+// === NUEVAS FUNCIONES CRUD DE HORARIOS ===
+export function getHorarios() { 
+  // Hacemos JOIN con grupos para poder mostrar el nombre del grupo en pantalla, no solo el número ID
+  return db.prepare(`
+    SELECT horarios.*, grupos.nombre as nombre_grupo 
+    FROM horarios 
+    JOIN grupos ON horarios.grupo_id = grupos.id
+    ORDER BY horarios.dia_semana, horarios.hora_inicio
+  `).all() 
+}
+export function addHorario(data) { 
+  return db.prepare('INSERT INTO horarios (grupo_id, dia_semana, hora_inicio, hora_fin) VALUES (?, ?, ?, ?)').run(data.grupo_id, data.dia_semana, data.hora_inicio, data.hora_fin).lastInsertRowid 
+}
+export function updateHorario(data) { 
+  return db.prepare('UPDATE horarios SET grupo_id = ?, dia_semana = ?, hora_inicio = ?, hora_fin = ? WHERE id = ?').run(data.grupo_id, data.dia_semana, data.hora_inicio, data.hora_fin, data.id).changes 
+}
+export function deleteHorario(id) { 
+  return db.prepare('DELETE FROM horarios WHERE id = ?').run(id).changes 
+}
+
+export default db

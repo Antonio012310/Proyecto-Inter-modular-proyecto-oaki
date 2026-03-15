@@ -27,6 +27,12 @@ if (process.contextIsolated) {
       addGrupo: (data) => ipcRenderer.invoke('add-grupo', data),
       updateGrupo: (data) => ipcRenderer.invoke('update-grupo', data),
       deleteGrupo: (id) => ipcRenderer.invoke('delete-grupo', id),
+
+      // Horarios (NUEVOS)
+      getHorarios: () => ipcRenderer.invoke('get-horarios'),
+      addHorario: (data) => ipcRenderer.invoke('add-horario', data),
+      updateHorario: (data) => ipcRenderer.invoke('update-horario', data),
+      deleteHorario: (id) => ipcRenderer.invoke('delete-horario', id)
     })
     contextBridge.exposeInMainWorld('api', api)
   } catch (error) {

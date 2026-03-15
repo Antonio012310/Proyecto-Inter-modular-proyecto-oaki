@@ -2,9 +2,12 @@ import { app, shell, BrowserWindow, ipcMain } from 'electron';
 import { join } from 'path';
 import { electronApp, optimizer, is } from '@electron-toolkit/utils';
 import icon from '../../resources/icon.png?asset';
-import { initDB, getKaratecas, addKarateca, updateKarateca, deleteKarateca, 
-         getPagos, addPago, updatePago, deletePago,
-         addGrupo, updateGrupo, deleteGrupo, getGrupos } from './database';
+import { 
+  initDB, getKaratecas, addKarateca, updateKarateca, deleteKarateca,
+  getPagos, addPago, updatePago, deletePago,
+  getGrupos, addGrupo, updateGrupo, deleteGrupo,
+  getHorarios, addHorario, updateHorario, deleteHorario 
+} from './database';
 
 function createWindow() {
   // Create the browser window.
@@ -65,6 +68,12 @@ app.whenReady().then(() => {
   ipcMain.handle('add-grupo', (event, data) => addGrupo(data))
   ipcMain.handle('update-grupo', (event, data) => updateGrupo(data))
   ipcMain.handle('delete-grupo', (event, id) => deleteGrupo(id))
+
+  // --- Escuchadores de Horarios ---
+    ipcMain.handle('get-horarios', () => getHorarios())
+    ipcMain.handle('add-horario', (event, data) => addHorario(data))
+    ipcMain.handle('update-horario', (event, data) => updateHorario(data))
+    ipcMain.handle('delete-horario', (event, id) => deleteHorario(id))
 
   // Default open or close DevTools by F12 in development
   // and ignore CommandOrControl + R in production.
