@@ -6,7 +6,9 @@ import {
   initDB, getKaratecas, addKarateca, updateKarateca, deleteKarateca,
   getPagos, addPago, updatePago, deletePago,
   getGrupos, addGrupo, updateGrupo, deleteGrupo,
-  getHorarios, addHorario, updateHorario, deleteHorario 
+  getHorarios, addHorario, updateHorario, deleteHorario,
+  getExamenes, addExamen, updateExamen, deleteExamen,
+  getCompeticiones, addCompeticion, updateCompeticion, deleteCompeticion
 } from './database';
 
 function createWindow() {
@@ -74,6 +76,18 @@ app.whenReady().then(() => {
     ipcMain.handle('add-horario', (event, data) => addHorario(data))
     ipcMain.handle('update-horario', (event, data) => updateHorario(data))
     ipcMain.handle('delete-horario', (event, id) => deleteHorario(id))
+
+    // --- Escuchadores de Exámenes ---
+    ipcMain.handle('get-examenes', () => getExamenes())
+    ipcMain.handle('add-examen', (event, data) => addExamen(data))
+    ipcMain.handle('update-examen', (event, data) => updateExamen(data))
+    ipcMain.handle('delete-examen', (event, id) => deleteExamen(id))
+
+    // --- Escuchadores de Competiciones ---
+    ipcMain.handle('get-competiciones', () => getCompeticiones())
+    ipcMain.handle('add-competicion', (event, data) => addCompeticion(data))
+    ipcMain.handle('update-competicion', (event, data) => updateCompeticion(data))
+    ipcMain.handle('delete-competicion', (event, id) => deleteCompeticion(id))
 
   // Default open or close DevTools by F12 in development
   // and ignore CommandOrControl + R in production.

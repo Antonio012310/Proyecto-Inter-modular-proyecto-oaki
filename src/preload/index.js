@@ -32,7 +32,20 @@ if (process.contextIsolated) {
       getHorarios: () => ipcRenderer.invoke('get-horarios'),
       addHorario: (data) => ipcRenderer.invoke('add-horario', data),
       updateHorario: (data) => ipcRenderer.invoke('update-horario', data),
-      deleteHorario: (id) => ipcRenderer.invoke('delete-horario', id)
+      deleteHorario: (id) => ipcRenderer.invoke('delete-horario', id),
+
+      // Exámenes
+      getExamenes: () => ipcRenderer.invoke('get-examenes'),
+      addExamen: (data) => ipcRenderer.invoke('add-examen', data),
+      updateExamen: (data) => ipcRenderer.invoke('update-examen', data),
+      deleteExamen: (id) => ipcRenderer.invoke('delete-examen', id),
+
+      // Competiciones
+      getCompeticiones: () => ipcRenderer.invoke('get-competiciones'),
+      addCompeticion: (data) => ipcRenderer.invoke('add-competicion', data),
+      updateCompeticion: (data) => ipcRenderer.invoke('update-competicion', data),
+      deleteCompeticion: (id) => ipcRenderer.invoke('delete-competicion', id)
+
     })
     contextBridge.exposeInMainWorld('api', api)
   } catch (error) {

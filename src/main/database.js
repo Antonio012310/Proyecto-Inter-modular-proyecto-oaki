@@ -69,6 +69,33 @@ export function initDB() {
   `
   db.exec(createHorariosTable)
 
+  // TABLA 5: EXÁMENES (Cinturones)
+  const createExamenesTable = `
+    CREATE TABLE IF NOT EXISTS examenes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      karateca_id INTEGER NOT NULL,
+      fecha TEXT NOT NULL,
+      cinturon TEXT NOT NULL,
+      resultado TEXT DEFAULT 'Pendiente',
+      FOREIGN KEY (karateca_id) REFERENCES karatecas (id) ON DELETE CASCADE
+    );
+  `
+  db.exec(createExamenesTable)
+
+  // TABLA 6: COMPETICIONES
+  const createCompeticionesTable = `
+    CREATE TABLE IF NOT EXISTS competiciones (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      karateca_id INTEGER NOT NULL,
+      nombre_torneo TEXT NOT NULL,
+      fecha TEXT NOT NULL,
+      modalidad TEXT NOT NULL,
+      clasificacion TEXT,
+      FOREIGN KEY (karateca_id) REFERENCES karatecas (id) ON DELETE CASCADE
+    );
+  `
+  db.exec(createCompeticionesTable)
+
   console.log('Base de datos inicializada (con tabla de Horarios).')
 }
 
@@ -122,5 +149,29 @@ export function updateHorario(data) {
 export function deleteHorario(id) { 
   return db.prepare('DELETE FROM horarios WHERE id = ?').run(id).changes 
 }
+
+// === NUEVAS FUNCIONES CRUD DE EXÁMENES ===
+export function getExamenes() { 
+  return db.prepare('SELECT examenes.*, karatecas.nombre_apellidos FROM examenes JOIN karatecas ON examenes.karateca_id = karatecas.id ORDER BY examenes.fecha DESC').all() 
+}
+export function addExamen(data) { 
+  return db.prepare('INSERT INTO examenes (karateca_id, fecha, cinturon, resultado) VALUES (?, ?, ?, ?)').run(data.karateca_id, data.fecha, data.cinturon, data.resultado).lastInsertRowid 
+}
+export function updateExamen(data) { 
+  return db.prepare('UPDATE examenes SET karateca_id = ?, fecha = ?, cinturon = ?, resultado = ? WHERE id = ?').run(data.karateca_id, data.fecha, data.cinturon, data.resultado, data.id).changes 
+}
+export function deleteExamen(id) { return db.prepare('DELETE FROM examenes WHERE id = ?').run(id).changes }
+
+// === NUEVAS FUNCIONES CRUD DE COMPETICIONES ===
+export function getCompeticiones() { 
+  return db.prepare('SELECT competiciones.*, karatecas.nombre_apellidos FROM competiciones JOIN karatecas ON competiciones.karateca_id = karatecas.id ORDER BY competiciones.fecha DESC').all() 
+}
+export function addCompeticion(data) { 
+  return db.prepare('INSERT INTO competiciones (karateca_id, nombre_torneo, fecha, modalidad, clasificacion) VALUES (?, ?, ?, ?, ?)').run(data.karateca_id, data.nombre_torneo, data.fecha, data.modalidad, data.clasificacion).lastInsertRowid 
+}
+export function updateCompeticion(data) { 
+  return db.prepare('UPDATE competiciones SET karateca_id = ?, nombre_torneo = ?, fecha = ?, modalidad = ?, clasificacion = ? WHERE id = ?').run(data.karateca_id, data.nombre_torneo, data.fecha, data.modalidad, data.clasificacion, data.id).changes 
+}
+export function deleteCompeticion(id) { return db.prepare('DELETE FROM competiciones WHERE id = ?').run(id).changes }
 
 export default db
