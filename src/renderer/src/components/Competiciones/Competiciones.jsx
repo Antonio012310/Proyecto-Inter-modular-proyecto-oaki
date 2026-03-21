@@ -5,13 +5,7 @@ export default function Competiciones() {
   const [karatecas, setKaratecas] = useState([])
   const [editId, setEditId] = useState(null)
   
-  const estadoInicial = {
-    karateca_id: '', 
-    nombre_torneo: '', 
-    fecha: new Date().toISOString().split('T')[0], 
-    modalidad: 'Kata', 
-    clasificacion: ''
-  }
+  const estadoInicial = { karateca_id: '', nombre_torneo: '', fecha: new Date().toISOString().split('T')[0], modalidad: 'Kata', clasificacion: '' }
   const [formData, setFormData] = useState(estadoInicial)
 
   useEffect(() => { cargarDatos() }, [])
@@ -25,79 +19,94 @@ export default function Competiciones() {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    if (!formData.karateca_id) return alert('Debes seleccionar un participante.')
-
-    if (editId) {
-      await window.api.updateCompeticion({ ...formData, id: editId })
-      setEditId(null)
-    } else {
-      await window.api.addCompeticion(formData)
-    }
-    cargarDatos()
-    setFormData(estadoInicial)
+    editId ? await window.api.updateCompeticion({ ...formData, id: editId }) : await window.api.addCompeticion(formData)
+    setEditId(null); cargarDatos(); setFormData(estadoInicial)
   }
 
   const handleEdit = (comp) => { setFormData(comp); setEditId(comp.id) }
-  const handleDelete = async (id) => {
-    if (window.confirm('¿Borrar este registro?')) { await window.api.deleteCompeticion(id); cargarDatos() }
-  }
+  const handleDelete = async (id) => { if (window.confirm('¿Borrar?')) { await window.api.deleteCompeticion(id); cargarDatos() } }
 
   return (
-    <div style={{ display: 'flex', gap: '20px' }}>
-      <div style={{ flex: 1, background: 'white', color: 'black', padding: '20px', borderRadius: '8px', maxHeight: '90vh', overflowY: 'auto' }}>
-        <h2>{editId ? 'Modificar Participación' : 'Registrar Competición'}</h2>
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
-          
-          <select name='karateca_id' value={formData.karateca_id} onChange={handleChange} required style={{ padding: '8px' }}>
-            <option value=''>-- Selecciona Competidor --</option>
-            {karatecas.map(k => <option key={k.id} value={k.id}>{k.nombre_apellidos}</option>)}
-          </select>
-
-          <input type='text' name='nombre_torneo' placeholder='Nombre del Torneo' value={formData.nombre_torneo} onChange={handleChange} required style={{ padding: '8px' }} />
-          
-          <input type='date' name='fecha' value={formData.fecha} onChange={handleChange} required style={{ padding: '8px' }} />
-
-          <select name='modalidad' value={formData.modalidad} onChange={handleChange} style={{ padding: '8px' }}>
-            <option value='Kata'>Kata</option>
-            <option value='Kumite'>Kumite</option>
-            <option value='Ambas'>Ambas</option>
-          </select>
-
-          <input type='text' name='clasificacion' placeholder='Clasificación (Ej: 1º Puesto, Participación)' value={formData.clasificacion || ''} onChange={handleChange} style={{ padding: '8px' }} />
-
-          <button type='submit' style={{ padding: '10px', background: editId ? '#f39c12' : '#c0392b', color: 'white', border: 'none', cursor: 'pointer', fontWeight: 'bold' }}>
-            {editId ? 'Actualizar' : 'Guardar Competición'}
-          </button>
-        </form>
+    <div className="flex flex-col h-full">
+      <div className="mb-6 flex justify-between items-center">
+        <div>
+          <h1 className="text-3xl font-extrabold text-gray-900">Competiciones</h1>
+          <p className="text-sm text-gray-500 mt-1">Registro de torneos</p>
+        </div>
       </div>
 
-      <div style={{ flex: 1.5, background: 'white', color: 'black', padding: '20px', borderRadius: '8px', maxHeight: '90vh', overflowY: 'auto' }}>
-        <h2>Historial de Competiciones</h2>
-        <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: '10px' }}>
-          <thead>
-            <tr style={{ background: '#ecf0f1', textAlign: 'left' }}>
-              <th style={{ padding: '10px' }}>Torneo</th>
-              <th style={{ padding: '10px' }}>Competidor</th>
-              <th style={{ padding: '10px' }}>Modalidad</th>
-              <th style={{ padding: '10px' }}>Clasificación</th>
-              <th style={{ padding: '10px' }}>Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            {competiciones.map((c) => (
-              <tr key={c.id} style={{ borderBottom: '1px solid #eee' }}>
-                <td style={{ padding: '10px', fontWeight: 'bold' }}>{c.nombre_torneo}</td>
-                <td style={{ padding: '10px' }}>{c.nombre_apellidos}</td>
-                <td style={{ padding: '10px' }}>{c.modalidad}</td>
-                <td style={{ padding: '10px' }}>{c.clasificacion || '-'}</td>
-                <td style={{ padding: '10px' }}>
-                  <button onClick={() => handleEdit(c)} style={{ background: '#f39c12', color: 'white', border: 'none', padding: '5px', cursor: 'pointer', marginRight: '5px' }}>✏️</button>
-                  <button onClick={() => handleDelete(c.id)} style={{ background: '#e74c3c', color: 'white', border: 'none', padding: '5px', cursor: 'pointer' }}>🗑️</button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className="bg-white rounded-xl p-8 shadow-sm border border-gray-200 overflow-y-auto max-h-[calc(100vh-120px)]">
+        <div className="grid grid-cols-[35%_65%] gap-8 items-start">
+          
+          <div className="flex flex-col gap-5 pr-6 border-r border-gray-200">
+            <h2 className="text-xl font-bold text-gray-900 mb-2">{editId ? '✏️ Modificar' : '🏆 Registrar'}</h2>
+            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+              <div>
+                <label className="block text-sm font-semibold text-gray-600 mb-1">Competidor</label>
+                <select name='karateca_id' className="w-full p-2.5 border border-gray-300 rounded-lg outline-none" value={formData.karateca_id} onChange={handleChange} required>
+                  <option value=''>-- Selecciona --</option>
+                  {karatecas.map(k => <option key={k.id} value={k.id}>{k.nombre_apellidos}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-600 mb-1">Torneo</label>
+                <input type='text' name='nombre_torneo' className="w-full p-2.5 border border-gray-300 rounded-lg outline-none" value={formData.nombre_torneo} onChange={handleChange} required />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-600 mb-1">Fecha</label>
+                  <input type='date' name='fecha' className="w-full p-2.5 border border-gray-300 rounded-lg outline-none" value={formData.fecha} onChange={handleChange} required />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-600 mb-1">Modalidad</label>
+                  <select name='modalidad' className="w-full p-2.5 border border-gray-300 rounded-lg outline-none" value={formData.modalidad} onChange={handleChange}>
+                    <option value='Kata'>Kata</option>
+                    <option value='Kumite'>Kumite</option>
+                    <option value='Ambas'>Ambas</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-600 mb-1">Clasificación</label>
+                <input type='text' name='clasificacion' placeholder='Ej: Oro' className="w-full p-2.5 border border-gray-300 rounded-lg outline-none" value={formData.clasificacion || ''} onChange={handleChange} />
+              </div>
+              <div className="flex gap-3 mt-4">
+                <button type='submit' className="flex-1 bg-oaki-red text-white py-2.5 px-4 rounded-lg font-bold">{editId ? 'Actualizar' : 'Guardar'}</button>
+                {editId && <button type='button' className="bg-gray-100 py-2.5 px-4 rounded-lg font-bold border" onClick={() => { setEditId(null); setFormData(estadoInicial) }}>Cancelar</button>}
+              </div>
+            </form>
+          </div>
+
+          <div className="flex flex-col gap-4">
+            <h2 className="text-xl font-bold text-gray-900">Historial</h2>
+            <div className="max-h-[calc(100vh-250px)] overflow-y-auto border border-gray-200 rounded-lg">
+              <table className="w-full border-collapse text-left">
+                <thead className="bg-gray-50 sticky top-0">
+                  <tr>
+                    <th className="p-4 text-xs font-semibold text-gray-600 uppercase border-b">Torneo</th>
+                    <th className="p-4 text-xs font-semibold text-gray-600 uppercase border-b">Competidor</th>
+                    <th className="p-4 text-xs font-semibold text-gray-600 uppercase border-b">Modalidad</th>
+                    <th className="p-4 text-xs font-semibold text-gray-600 uppercase border-b text-center">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-200">
+                  {competiciones.map((c) => (
+                    <tr key={c.id} className="hover:bg-gray-50">
+                      <td className="p-4 font-semibold">{c.nombre_torneo}</td>
+                      <td className="p-4">{c.nombre_apellidos}</td>
+                      <td className="p-4"><span className={`px-2 py-1 text-xs font-bold rounded-full ${c.modalidad === 'Kata' ? 'bg-blue-100 text-blue-800' : 'bg-red-100 text-red-800'}`}>{c.modalidad.toUpperCase()}</span></td>
+                      <td className="p-4 text-center">
+                        <button onClick={() => handleEdit(c)} className="p-1.5 hover:bg-gray-200 rounded text-lg mr-1">✏️</button>
+                        <button onClick={() => handleDelete(c.id)} className="p-1.5 hover:bg-gray-200 rounded text-lg">🗑️</button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </div>
       </div>
     </div>
   )

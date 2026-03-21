@@ -1,4 +1,4 @@
-import { app, shell, BrowserWindow, ipcMain } from 'electron';
+import { app, shell, BrowserWindow, ipcMain, screen } from 'electron';
 import { join } from 'path';
 import { electronApp, optimizer, is } from '@electron-toolkit/utils';
 import icon from '../../resources/icon.png?asset';
@@ -12,10 +12,18 @@ import {
 } from './database';
 
 function createWindow() {
-  // Create the browser window.
+  // 1. Obtenemos el tamaño del área de trabajo de la pantalla principal
+  const primaryDisplay = screen.getPrimaryDisplay()
+  const { width, height } = primaryDisplay.workAreaSize
+
+  // 2. Calculamos el 70% de ese ancho y alto
+  const windowWidth = Math.round(width * 0.75)
+  const windowHeight = Math.round(height * 0.75)
+
+  // 3. Create the browser window con las nuevas medidas dinámicas
   const mainWindow = new BrowserWindow({
-    width: 900,
-    height: 670,
+    width: windowWidth,
+    height: windowHeight,
     show: false,
     autoHideMenuBar: true,
     ...(process.platform === 'linux' ? { icon } : {}),
@@ -72,22 +80,22 @@ app.whenReady().then(() => {
   ipcMain.handle('delete-grupo', (event, id) => deleteGrupo(id))
 
   // --- Escuchadores de Horarios ---
-    ipcMain.handle('get-horarios', () => getHorarios())
-    ipcMain.handle('add-horario', (event, data) => addHorario(data))
-    ipcMain.handle('update-horario', (event, data) => updateHorario(data))
-    ipcMain.handle('delete-horario', (event, id) => deleteHorario(id))
+  ipcMain.handle('get-horarios', () => getHorarios())
+  ipcMain.handle('add-horario', (event, data) => addHorario(data))
+  ipcMain.handle('update-horario', (event, data) => updateHorario(data))
+  ipcMain.handle('delete-horario', (event, id) => deleteHorario(id))
 
-    // --- Escuchadores de Exámenes ---
-    ipcMain.handle('get-examenes', () => getExamenes())
-    ipcMain.handle('add-examen', (event, data) => addExamen(data))
-    ipcMain.handle('update-examen', (event, data) => updateExamen(data))
-    ipcMain.handle('delete-examen', (event, id) => deleteExamen(id))
+  // --- Escuchadores de Exámenes ---
+  ipcMain.handle('get-examenes', () => getExamenes())
+  ipcMain.handle('add-examen', (event, data) => addExamen(data))
+  ipcMain.handle('update-examen', (event, data) => updateExamen(data))
+  ipcMain.handle('delete-examen', (event, id) => deleteExamen(id))
 
-    // --- Escuchadores de Competiciones ---
-    ipcMain.handle('get-competiciones', () => getCompeticiones())
-    ipcMain.handle('add-competicion', (event, data) => addCompeticion(data))
-    ipcMain.handle('update-competicion', (event, data) => updateCompeticion(data))
-    ipcMain.handle('delete-competicion', (event, id) => deleteCompeticion(id))
+  // --- Escuchadores de Competiciones ---
+  ipcMain.handle('get-competiciones', () => getCompeticiones())
+  ipcMain.handle('add-competicion', (event, data) => addCompeticion(data))
+  ipcMain.handle('update-competicion', (event, data) => updateCompeticion(data))
+  ipcMain.handle('delete-competicion', (event, id) => deleteCompeticion(id))
 
   // Default open or close DevTools by F12 in development
   // and ignore CommandOrControl + R in production.
@@ -116,6 +124,3 @@ app.on('window-all-closed', () => {
     app.quit()
   }
 })
-
-// In this file you can include the rest of your app's specific main process
-// code. You can also put them in separate files and require them here.

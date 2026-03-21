@@ -2,187 +2,128 @@ import { useState, useEffect } from 'react'
 
 export default function Pagos() {
   const [pagos, setPagos] = useState([])
-  const [karatecas, setKaratecas] = useState([]) // Necesitamos a los karatecas para el desplegable
+  const [karatecas, setKaratecas] = useState([])
   const [editId, setEditId] = useState(null)
   
-  const estadoInicial = {
-    karateca_id: '', 
-    tipo_pago: 'mensualidad', 
-    fecha: new Date().toISOString().split('T')[0], // Fecha de hoy por defecto
-    importe: '', 
-    estado: 'pagado'
-  }
+  const estadoInicial = { karateca_id: '', tipo_pago: 'mensualidad', fecha: new Date().toISOString().split('T')[0], importe: '', estado: 'pagado' }
   const [formData, setFormData] = useState(estadoInicial)
 
-  // Cargar pagos y karatecas al iniciar
   useEffect(() => {
-    window.api.getPagos().then((datosPagos) => {
-      setPagos(datosPagos)
-    })
-    
-    window.api.getKaratecas().then((datosKaratecas) => {
-      setKaratecas(datosKaratecas)
-      // Si hay karatecas, seleccionamos el primero por defecto para el formulario
-      if (datosKaratecas.length > 0) {
-        setFormData(prev => ({ ...prev, karateca_id: datosKaratecas[0].id }))
-      }
+    window.api.getPagos().then(setPagos)
+    window.api.getKaratecas().then(datos => { 
+      setKaratecas(datos); 
+      if (datos.length > 0 && !formData.karateca_id) setFormData(prev => ({ ...prev, karateca_id: datos[0].id })) 
     })
   }, [])
 
-  const refrescarListaPagos = async () => {
-    const datos = await window.api.getPagos()
-    setPagos(datos)
-  }
-
-  const handleChange = (e) => {
-    const { name, value } = e.target
-    setFormData({ ...formData, [name]: value })
-  }
-
+  const refrescar = async () => setPagos(await window.api.getPagos())
+  const handleChange = (e) => setFormData({ ...formData, [e.target.name]: e.target.value })
+  
   const handleSubmit = async (e) => {
-    e.preventDefault()
-    
-    // Validar que se ha seleccionado un karateca
-    if (!formData.karateca_id) {
-      alert('Debes seleccionar un karateca antes de guardar el pago.')
-      return
-    }
-
-    if (editId) {
-      await window.api.updatePago({ ...formData, id: editId })
-      setEditId(null)
-    } else {
-      await window.api.addPago(formData)
-    }
-    
-    refrescarListaPagos()
-    setFormData({ ...estadoInicial, karateca_id: formData.karateca_id }) // Mantenemos el karateca seleccionado
+    e.preventDefault(); 
+    if (!formData.karateca_id) return alert('Selecciona karateca');
+    editId ? await window.api.updatePago({ ...formData, id: editId }) : await window.api.addPago(formData)
+    setEditId(null); refrescar(); setFormData({ ...estadoInicial, karateca_id: formData.karateca_id })
   }
-
-  const handleEdit = (pago) => {
-    setFormData(pago)
-    setEditId(pago.id)
-  }
-
-  const handleDelete = async (id) => {
-    const confirmar = window.confirm('¿Estás seguro de que quieres eliminar este recibo?')
-    if (confirmar) {
-      await window.api.deletePago(id)
-      refrescarListaPagos()
-    }
-  }
-
-  // Función para cambiar rápidamente el estado de pendiente a pagado desde la lista
-  const marcarComoPagado = async (pago) => {
-    await window.api.updatePago({ ...pago, estado: 'pagado' })
-    refrescarListaPagos()
-  }
+  
+  const handleEdit = (p) => { setFormData(p); setEditId(p.id) }
+  const handleDelete = async (id) => { if (window.confirm('¿Borrar este pago?')) { await window.api.deletePago(id); refrescar() } }
+  const marcarPagado = async (p) => { await window.api.updatePago({ ...p, estado: 'pagado' }); refrescar() }
 
   return (
-    <div style={{ display: 'flex', gap: '20px' }}>
-      
-      {/* FORMULARIO DE PAGOS */}
-      <div style={{ flex: 1, background: 'white', color: 'black', padding: '20px', borderRadius: '8px', maxHeight: '90vh', overflowY: 'auto' }}>
-        <h2>{editId ? 'Modificar Recibo' : 'Registrar Nuevo Pago'}</h2>
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
-          
-          <div>
-            <label style={{ fontWeight: 'bold' }}>Karateca Asociado:</label>
-            <select name='karateca_id' value={formData.karateca_id} onChange={handleChange} required style={{ width: '100%', padding: '8px', marginTop: '5px' }}>
-              <option value=''>-- Selecciona un Karateca --</option>
-              {karatecas.map(k => (
-                <option key={k.id} value={k.id}>{k.nombre_apellidos} - {k.dni}</option>
-              ))}
-            </select>
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-            <div>
-              <label style={{ fontWeight: 'bold' }}>Tipo de Pago:</label>
-              <select name='tipo_pago' value={formData.tipo_pago} onChange={handleChange} style={{ width: '100%', padding: '8px', marginTop: '5px' }}>
-                <option value='mensualidad'>Mensualidad</option>
-                <option value='licencia'>Licencia Federativa</option>
-              </select>
-            </div>
-            
-            <div>
-              <label style={{ fontWeight: 'bold' }}>Estado:</label>
-              <select name='estado' value={formData.estado} onChange={handleChange} style={{ width: '100%', padding: '8px', marginTop: '5px' }}>
-                <option value='pagado'>Pagado</option>
-                <option value='pendiente'>Pendiente</option>
-              </select>
-            </div>
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-            <div>
-              <label style={{ fontWeight: 'bold' }}>Fecha:</label>
-              <input type='date' name='fecha' value={formData.fecha} onChange={handleChange} required style={{ width: '100%', padding: '8px', marginTop: '5px', boxSizing: 'border-box' }} />
-            </div>
-            <div>
-              <label style={{ fontWeight: 'bold' }}>Importe (€):</label>
-              <input type='number' step='0.01' name='importe' placeholder='0.00' value={formData.importe} onChange={handleChange} required style={{ width: '100%', padding: '8px', marginTop: '5px', boxSizing: 'border-box' }} />
-            </div>
-          </div>
-
-          <button type='submit' style={{ padding: '12px', marginTop: '10px', background: editId ? '#f39c12' : '#27ae60', color: 'white', border: 'none', cursor: 'pointer', fontWeight: 'bold', borderRadius: '4px' }}>
-            {editId ? 'Actualizar Pago' : 'Registrar Pago'}
-          </button>
-          
-          {editId && (
-            <button type='button' onClick={() => { setEditId(null); setFormData(estadoInicial) }} style={{ padding: '10px', background: '#ccc', border: 'none', cursor: 'pointer', borderRadius: '4px' }}>
-              Cancelar Edición
-            </button>
-          )}
-        </form>
+    <div className="flex flex-col h-full">
+      <div className="mb-6 flex justify-between items-center">
+        <div>
+          <h1 className="text-3xl font-extrabold text-gray-900">Control de Pagos</h1>
+          <p className="text-sm text-gray-500 mt-1">Gestión de cuotas y mensualidades</p>
+        </div>
       </div>
 
-      {/* LISTA DE PAGOS */}
-      <div style={{ flex: 1.5, background: 'white', color: 'black', padding: '20px', borderRadius: '8px', maxHeight: '90vh', overflowY: 'auto' }}>
-        <h2>Historial y Estado de Pagos</h2>
-        
-        {pagos.length === 0 ? (
-          <p>No hay pagos registrados aún.</p>
-        ) : (
-          <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: '10px' }}>
-            <thead>
-              <tr style={{ background: '#ecf0f1', textAlign: 'left' }}>
-                <th style={{ padding: '10px', borderBottom: '2px solid #bdc3c7' }}>Karateca</th>
-                <th style={{ padding: '10px', borderBottom: '2px solid #bdc3c7' }}>Concepto</th>
-                <th style={{ padding: '10px', borderBottom: '2px solid #bdc3c7' }}>Fecha</th>
-                <th style={{ padding: '10px', borderBottom: '2px solid #bdc3c7' }}>Importe</th>
-                <th style={{ padding: '10px', borderBottom: '2px solid #bdc3c7' }}>Estado</th>
-                <th style={{ padding: '10px', borderBottom: '2px solid #bdc3c7' }}>Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              {pagos.map((p) => (
-                <tr key={p.id} style={{ borderBottom: '1px solid #eee' }}>
-                  <td style={{ padding: '10px', fontWeight: 'bold' }}>{p.nombre_apellidos}</td>
-                  <td style={{ padding: '10px', textTransform: 'capitalize' }}>{p.tipo_pago}</td>
-                  <td style={{ padding: '10px' }}>{new Date(p.fecha).toLocaleDateString()}</td>
-                  <td style={{ padding: '10px' }}>{p.importe} €</td>
-                  <td style={{ padding: '10px' }}>
-                    <span style={{ padding: '4px 8px', borderRadius: '4px', fontSize: '12px', color: 'white', background: p.estado === 'pagado' ? '#2ecc71' : '#e74c3c' }}>
-                      {p.estado.toUpperCase()}
-                    </span>
-                  </td>
-                  <td style={{ padding: '10px', display: 'flex', gap: '5px' }}>
-                    {p.estado === 'pendiente' && (
-                      <button onClick={() => marcarComoPagado(p)} style={{ background: '#2ecc71', color: 'white', border: 'none', padding: '5px', cursor: 'pointer', borderRadius: '4px', fontSize: '12px' }} title="Marcar como pagado">
-                        ✔
-                      </button>
-                    )}
-                    <button onClick={() => handleEdit(p)} style={{ background: '#f39c12', color: 'white', border: 'none', padding: '5px', cursor: 'pointer', borderRadius: '4px', fontSize: '12px' }}>✏️</button>
-                    <button onClick={() => handleDelete(p.id)} style={{ background: '#e74c3c', color: 'white', border: 'none', padding: '5px', cursor: 'pointer', borderRadius: '4px', fontSize: '12px' }}>🗑️</button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
+      <div className="bg-white rounded-xl p-8 shadow-sm border border-gray-200 overflow-y-auto max-h-[calc(100vh-120px)]">
+        <div className="grid grid-cols-[35%_65%] gap-8 items-start">
+          
+          <div className="flex flex-col gap-5 pr-6 border-r border-gray-200">
+            <h2 className="text-xl font-bold text-gray-900 mb-2">{editId ? '✏️ Modificar Pago' : '💳 Registrar Pago'}</h2>
+            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+              
+              <div>
+                <label className="block text-sm font-semibold text-gray-600 mb-1">Karateca</label>
+                <select name='karateca_id' className="w-full p-2.5 border border-gray-300 rounded-lg bg-gray-50 outline-none" value={formData.karateca_id} onChange={handleChange} required>
+                  {karatecas.map(k => <option key={k.id} value={k.id}>{k.nombre_apellidos}</option>)}
+                </select>
+              </div>
 
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-600 mb-1">Importe (€)</label>
+                  <input type='number' name='importe' className="w-full p-2.5 border border-gray-300 rounded-lg bg-gray-50 outline-none" value={formData.importe} onChange={handleChange} required />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-600 mb-1">Fecha</label>
+                  <input type='date' name='fecha' className="w-full p-2.5 border border-gray-300 rounded-lg bg-gray-50 outline-none" value={formData.fecha} onChange={handleChange} required />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-600 mb-1">Concepto</label>
+                  <select name='tipo_pago' className="w-full p-2.5 border border-gray-300 rounded-lg bg-gray-50 outline-none" value={formData.tipo_pago} onChange={handleChange}>
+                    <option value='mensualidad'>Mensualidad</option>
+                    <option value='matricula'>Matrícula</option>
+                    <option value='licencia'>Licencia</option>
+                    <option value='examen'>Examen</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-600 mb-1">Estado</label>
+                  <select name='estado' className="w-full p-2.5 border border-gray-300 rounded-lg bg-gray-50 outline-none" value={formData.estado} onChange={handleChange}>
+                    <option value='pagado'>✅ Pagado</option>
+                    <option value='pendiente'>⏳ Pendiente</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="flex gap-3 mt-4">
+                <button type='submit' className="flex-1 bg-oaki-red hover:bg-red-700 text-white py-2.5 px-4 rounded-lg font-bold transition-colors">{editId ? 'Actualizar' : 'Guardar'}</button>
+                {editId && <button type='button' className="bg-gray-100 hover:bg-gray-200 py-2.5 px-4 rounded-lg font-bold border" onClick={() => { setEditId(null); setFormData({ ...estadoInicial, karateca_id: formData.karateca_id }) }}>Cancelar</button>}
+              </div>
+            </form>
+          </div>
+
+          <div className="flex flex-col gap-4">
+            <h2 className="text-xl font-bold text-gray-900">Historial</h2>
+            <div className="max-h-[calc(100vh-250px)] overflow-y-auto border border-gray-200 rounded-lg">
+              <table className="w-full border-collapse text-left">
+                <thead className="bg-gray-50 sticky top-0">
+                  <tr>
+                    <th className="p-4 text-xs font-semibold text-gray-600 uppercase border-b">Karateca</th>
+                    <th className="p-4 text-xs font-semibold text-gray-600 uppercase border-b">Concepto</th>
+                    <th className="p-4 text-xs font-semibold text-gray-600 uppercase border-b">Importe</th>
+                    <th className="p-4 text-xs font-semibold text-gray-600 uppercase border-b">Estado</th>
+                    <th className="p-4 text-xs font-semibold text-gray-600 uppercase border-b text-center">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-200">
+                  {pagos.map((p) => (
+                    <tr key={p.id} className="hover:bg-gray-50">
+                      <td className="p-4 font-semibold text-gray-900">{p.nombre_apellidos}</td>
+                      <td className="p-4 capitalize">{p.tipo_pago}</td>
+                      <td className="p-4 font-bold">{p.importe} €</td>
+                      <td className="p-4"><span className={`px-2 py-1 text-xs font-bold rounded-full ${p.estado === 'pagado' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>{p.estado.toUpperCase()}</span></td>
+                      <td className="p-4 text-center">
+                        {p.estado === 'pendiente' && <button onClick={() => marcarPagado(p)} className="p-1.5 hover:bg-gray-200 rounded text-lg mr-1">✅</button>}
+                        <button onClick={() => handleEdit(p)} className="p-1.5 hover:bg-gray-200 rounded text-lg mr-1">✏️</button>
+                        <button onClick={() => handleDelete(p.id)} className="p-1.5 hover:bg-gray-200 rounded text-lg">🗑️</button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </div>
+      </div>
     </div>
   )
 }
