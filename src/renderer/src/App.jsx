@@ -1,7 +1,8 @@
 import { useState } from 'react'
+import { Toaster } from 'react-hot-toast'
 import './App.css'
 
-// Importamos tus componentes
+import Dashboard from './components/Dashboard/Dashboard'
 import Karatecas from './components/Karatecas/Karatecas'
 import Pagos from './components/Pagos/Pagos'
 import Grupos from './components/Grupos/Grupos'
@@ -11,8 +12,10 @@ import Competiciones from './components/Competiciones/Competiciones'
 
 function App() {
   const [seccionActiva, setSeccionActiva] = useState('dashboard')
+  
+  // Nuevo estado para saber qué karateca estamos editando
+  const [karatecaAEditar, setKaratecaAEditar] = useState(null)
 
-  // Función auxiliar de Tailwind para pintar el botón rojo si está activo
   const getNavClass = (seccion) => {
     const baseClass = "px-4 py-3 rounded-lg font-medium cursor-pointer flex items-center gap-3 transition-all duration-200 "
     if (seccionActiva === seccion) {
@@ -21,12 +24,23 @@ function App() {
     return baseClass + "text-gray-300 hover:bg-gray-800 hover:text-white"
   }
 
+  // Función para ir a editar un karateca desde el dashboard
+  const handleIrAEditar = (karateca) => {
+    setKaratecaAEditar(karateca)
+    setSeccionActiva('karatecas')
+  }
+
+  // Función para ir a registrar un nuevo karateca limpiando los datos
+  const handleNuevoKarateca = () => {
+    setKaratecaAEditar(null)
+    setSeccionActiva('karatecas')
+  }
+
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-oaki-bg text-gray-800">
-      
-      {/* MENÚ LATERAL (SIDEBAR) TRADUCIDO A TAILWIND */}
+      <Toaster position="bottom-right" reverseOrder={false} />
+
       <nav className="w-[250px] bg-oaki-sidebar text-white flex flex-col shrink-0">
-        
         <div className="p-6 flex items-center gap-3">
           <div className="w-10 h-10 bg-oaki-red rounded-lg flex items-center justify-center font-bold text-xl">🎓</div>
           <div>
@@ -36,27 +50,13 @@ function App() {
         </div>
 
         <div className="flex flex-col px-3 gap-1 flex-1">
-          <div className={getNavClass('dashboard')} onClick={() => setSeccionActiva('dashboard')}>
-            📊 Dashboard
-          </div>
-          <div className={getNavClass('karatecas')} onClick={() => setSeccionActiva('karatecas')}>
-            🥋 Karatecas
-          </div>
-          <div className={getNavClass('pagos')} onClick={() => setSeccionActiva('pagos')}>
-            💳 Pagos
-          </div>
-          <div className={getNavClass('grupos')} onClick={() => setSeccionActiva('grupos')}>
-            👥 Grupos
-          </div>
-          <div className={getNavClass('horarios')} onClick={() => setSeccionActiva('horarios')}>
-            📅 Horarios
-          </div>
-          <div className={getNavClass('examenes')} onClick={() => setSeccionActiva('examenes')}>
-            🎓 Exámenes
-          </div>
-          <div className={getNavClass('competiciones')} onClick={() => setSeccionActiva('competiciones')}>
-            🏆 Competiciones
-          </div>
+          <div className={getNavClass('dashboard')} onClick={() => setSeccionActiva('dashboard')}>📊 Dashboard</div>
+          <div className={getNavClass('karatecas')} onClick={handleNuevoKarateca}>🥋 Karatecas</div>
+          <div className={getNavClass('pagos')} onClick={() => setSeccionActiva('pagos')}>💳 Pagos</div>
+          <div className={getNavClass('grupos')} onClick={() => setSeccionActiva('grupos')}>👥 Grupos</div>
+          <div className={getNavClass('horarios')} onClick={() => setSeccionActiva('horarios')}>📅 Horarios</div>
+          <div className={getNavClass('examenes')} onClick={() => setSeccionActiva('examenes')}>🎓 Exámenes</div>
+          <div className={getNavClass('competiciones')} onClick={() => setSeccionActiva('competiciones')}>🏆 Competiciones</div>
         </div>
 
         <div className="p-6 border-t border-white/10 flex items-center gap-3">
@@ -68,32 +68,14 @@ function App() {
         </div>
       </nav>
 
-      {/* ÁREA DE CONTENIDO PRINCIPAL */}
       <main className="flex-1 p-8 overflow-y-auto bg-oaki-bg">
-        
-        {seccionActiva === 'dashboard' && (
-          <div>
-            <div className="mb-6 flex justify-between items-center">
-              <div>
-                <h1 className="text-3xl font-extrabold text-gray-900">Dashboard</h1>
-                <p className="text-sm text-gray-500 mt-1">Bienvenido al sistema de gestión del Club Deportivo Oaki</p>
-              </div>
-            </div>
-            {/* Tarjeta del Dashboard con Tailwind */}
-            <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
-              <p>El dashboard se construirá aquí próximamente...</p>
-            </div>
-          </div>
-        )}
-
-        {/* Tus módulos actuales (que siguen usando el App.css de momento) */}
-        {seccionActiva === 'karatecas' && <Karatecas />}
+        {seccionActiva === 'dashboard' && <Dashboard onEditar={handleIrAEditar} />}
+        {seccionActiva === 'karatecas' && <Karatecas karatecaEdit={karatecaAEditar} onGuardado={() => setSeccionActiva('dashboard')} />}
         {seccionActiva === 'pagos' && <Pagos />}
         {seccionActiva === 'grupos' && <Grupos />}
         {seccionActiva === 'horarios' && <Horarios />}
         {seccionActiva === 'examenes' && <Examenes />}
         {seccionActiva === 'competiciones' && <Competiciones />}
-        
       </main>
     </div>
   )

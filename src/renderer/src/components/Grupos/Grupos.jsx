@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import toast from 'react-hot-toast'
 
 export default function Grupos() {
   const [grupos, setGrupos] = useState([])
@@ -20,12 +21,26 @@ export default function Grupos() {
   
   const handleSubmit = async (e) => {
     e.preventDefault()
-    editId ? await window.api.updateGrupo({ ...formData, id: editId }) : await window.api.addGrupo(formData)
-    setEditId(null); cargarDatos(); setFormData(estadoInicial)
+    try {
+      if (editId) {
+        await window.api.updateGrupo({ ...formData, id: editId })
+        toast.success('Grupo actualizado')
+      } else {
+        await window.api.addGrupo(formData)
+        toast.success('Grupo creado con éxito')
+      }
+      setEditId(null); cargarDatos(); setFormData(estadoInicial)
+    } catch (error) { toast.error('Error al guardar el grupo') }
   }
   
   const handleEdit = (g) => { setFormData(g); setEditId(g.id) }
-  const handleDelete = async (id) => { if (window.confirm('¿Borrar?')) { await window.api.deleteGrupo(id); cargarDatos() } }
+  const handleDelete = async (id) => { 
+    if (window.confirm('¿Borrar?')) { 
+      await window.api.deleteGrupo(id); 
+      toast.success('Grupo eliminado'); 
+      cargarDatos() 
+    } 
+  }
 
   return (
     <div className="flex flex-col h-full">
@@ -61,8 +76,8 @@ export default function Grupos() {
                 </select>
               </div>
               <div className="flex gap-3 mt-4">
-                <button type='submit' className="flex-1 bg-oaki-red text-white py-2.5 px-4 rounded-lg font-bold">{editId ? 'Actualizar' : 'Guardar'}</button>
-                {editId && <button type='button' className="bg-gray-100 py-2.5 px-4 rounded-lg font-bold border" onClick={() => { setEditId(null); setFormData(estadoInicial) }}>Cancelar</button>}
+                <button type='submit' className="flex-1 bg-oaki-red text-white py-2.5 px-4 rounded-lg font-bold hover:bg-red-700 transition-colors">{editId ? 'Actualizar' : 'Guardar'}</button>
+                {editId && <button type='button' className="bg-gray-100 hover:bg-gray-200 py-2.5 px-4 rounded-lg font-bold border" onClick={() => { setEditId(null); setFormData(estadoInicial) }}>Cancelar</button>}
               </div>
             </form>
           </div>
@@ -80,17 +95,29 @@ export default function Grupos() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-200">
-                  {grupos.map((g) => (
-                    <tr key={g.id} className="hover:bg-gray-50">
-                      <td className="p-4 font-semibold text-gray-900">{g.nombre}</td>
-                      <td className="p-4"><span className={`px-2 py-1 text-xs font-bold rounded-full ${g.tipo_grupo === 'competicion' ? 'bg-yellow-100 text-yellow-800' : 'bg-blue-100 text-blue-800'}`}>{g.tipo_grupo.toUpperCase()}</span></td>
-                      <td className="p-4">{g.nombre_tutor || 'Sin tutor'}</td>
-                      <td className="p-4 text-center">
-                        <button onClick={() => handleEdit(g)} className="p-1.5 hover:bg-gray-200 rounded text-lg mr-1">✏️</button>
-                        <button onClick={() => handleDelete(g.id)} className="p-1.5 hover:bg-gray-200 rounded text-lg">🗑️</button>
+                  {grupos.length === 0 ? (
+                    <tr>
+                      <td colSpan="4" className="p-16 text-center">
+                        <div className="flex flex-col items-center justify-center">
+                          <span className="text-6xl mb-4 opacity-80">👥</span>
+                          <p className="text-lg font-bold text-gray-800">Aún no hay grupos</p>
+                          <p className="text-sm text-gray-500 mt-2">Crea grupos para poder organizar a tus alumnos y horarios.</p>
+                        </div>
                       </td>
                     </tr>
-                  ))}
+                  ) : (
+                    grupos.map((g) => (
+                      <tr key={g.id} className="hover:bg-gray-50">
+                        <td className="p-4 font-semibold text-gray-900">{g.nombre}</td>
+                        <td className="p-4"><span className={`px-2 py-1 text-xs font-bold rounded-full ${g.tipo_grupo === 'competicion' ? 'bg-yellow-100 text-yellow-800' : 'bg-blue-100 text-blue-800'}`}>{g.tipo_grupo.toUpperCase()}</span></td>
+                        <td className="p-4 text-gray-600">{g.nombre_tutor || 'Sin tutor'}</td>
+                        <td className="p-4 text-center">
+                          <button onClick={() => handleEdit(g)} className="p-1.5 hover:bg-gray-200 rounded text-lg mr-1" title="Editar">✏️</button>
+                          <button onClick={() => handleDelete(g.id)} className="p-1.5 hover:bg-gray-200 rounded text-lg" title="Eliminar">🗑️</button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>

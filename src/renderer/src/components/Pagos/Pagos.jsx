@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import toast from 'react-hot-toast'
 
 export default function Pagos() {
   const [pagos, setPagos] = useState([])
@@ -21,14 +22,40 @@ export default function Pagos() {
   
   const handleSubmit = async (e) => {
     e.preventDefault(); 
-    if (!formData.karateca_id) return alert('Selecciona karateca');
-    editId ? await window.api.updatePago({ ...formData, id: editId }) : await window.api.addPago(formData)
-    setEditId(null); refrescar(); setFormData({ ...estadoInicial, karateca_id: formData.karateca_id })
+    if (!formData.karateca_id) return toast.error('Selecciona un karateca');
+    
+    try {
+      if (editId) {
+        await window.api.updatePago({ ...formData, id: editId })
+        toast.success('Pago actualizado')
+      } else {
+        await window.api.addPago(formData)
+        toast.success('Pago registrado con éxito')
+      }
+      setEditId(null); refrescar(); setFormData({ ...estadoInicial, karateca_id: formData.karateca_id })
+    } catch (error) { toast.error('Error al guardar el pago') }
   }
   
   const handleEdit = (p) => { setFormData(p); setEditId(p.id) }
-  const handleDelete = async (id) => { if (window.confirm('¿Borrar este pago?')) { await window.api.deletePago(id); refrescar() } }
-  const marcarPagado = async (p) => { await window.api.updatePago({ ...p, estado: 'pagado' }); refrescar() }
+  const handleDelete = async (id) => { 
+    if (window.confirm('¿Borrar este pago?')) { 
+      await window.api.deletePago(id); 
+      toast.success('Pago eliminado'); 
+      refrescar() 
+    } 
+  }
+  const marcarPagado = async (p) => { 
+    await window.api.updatePago({ ...p, estado: 'pagado' }); 
+    toast.success('Marcado como pagado'); 
+    refrescar() 
+  }
+
+  const getInitials = (nombre) => {
+    if (!nombre) return '🥋'
+    const partes = nombre.split(' ')
+    if (partes.length >= 2) return (partes[0][0] + partes[1][0]).toUpperCase()
+    return nombre.substring(0, 2).toUpperCase()
+  }
 
   return (
     <div className="flex flex-col h-full">
@@ -45,14 +72,12 @@ export default function Pagos() {
           <div className="flex flex-col gap-5 pr-6 border-r border-gray-200">
             <h2 className="text-xl font-bold text-gray-900 mb-2">{editId ? '✏️ Modificar Pago' : '💳 Registrar Pago'}</h2>
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-              
               <div>
                 <label className="block text-sm font-semibold text-gray-600 mb-1">Karateca</label>
                 <select name='karateca_id' className="w-full p-2.5 border border-gray-300 rounded-lg bg-gray-50 outline-none" value={formData.karateca_id} onChange={handleChange} required>
                   {karatecas.map(k => <option key={k.id} value={k.id}>{k.nombre_apellidos}</option>)}
                 </select>
               </div>
-
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-sm font-semibold text-gray-600 mb-1">Importe (€)</label>
@@ -63,7 +88,6 @@ export default function Pagos() {
                   <input type='date' name='fecha' className="w-full p-2.5 border border-gray-300 rounded-lg bg-gray-50 outline-none" value={formData.fecha} onChange={handleChange} required />
                 </div>
               </div>
-
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-sm font-semibold text-gray-600 mb-1">Concepto</label>
@@ -82,7 +106,6 @@ export default function Pagos() {
                   </select>
                 </div>
               </div>
-
               <div className="flex gap-3 mt-4">
                 <button type='submit' className="flex-1 bg-oaki-red hover:bg-red-700 text-white py-2.5 px-4 rounded-lg font-bold transition-colors">{editId ? 'Actualizar' : 'Guardar'}</button>
                 {editId && <button type='button' className="bg-gray-100 hover:bg-gray-200 py-2.5 px-4 rounded-lg font-bold border" onClick={() => { setEditId(null); setFormData({ ...estadoInicial, karateca_id: formData.karateca_id }) }}>Cancelar</button>}
@@ -104,19 +127,36 @@ export default function Pagos() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-200">
-                  {pagos.map((p) => (
-                    <tr key={p.id} className="hover:bg-gray-50">
-                      <td className="p-4 font-semibold text-gray-900">{p.nombre_apellidos}</td>
-                      <td className="p-4 capitalize">{p.tipo_pago}</td>
-                      <td className="p-4 font-bold">{p.importe} €</td>
-                      <td className="p-4"><span className={`px-2 py-1 text-xs font-bold rounded-full ${p.estado === 'pagado' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>{p.estado.toUpperCase()}</span></td>
-                      <td className="p-4 text-center">
-                        {p.estado === 'pendiente' && <button onClick={() => marcarPagado(p)} className="p-1.5 hover:bg-gray-200 rounded text-lg mr-1">✅</button>}
-                        <button onClick={() => handleEdit(p)} className="p-1.5 hover:bg-gray-200 rounded text-lg mr-1">✏️</button>
-                        <button onClick={() => handleDelete(p.id)} className="p-1.5 hover:bg-gray-200 rounded text-lg">🗑️</button>
+                  {pagos.length === 0 ? (
+                    <tr>
+                      <td colSpan="5" className="p-16 text-center">
+                        <div className="flex flex-col items-center justify-center">
+                          <span className="text-6xl mb-4 opacity-80">💳</span>
+                          <p className="text-lg font-bold text-gray-800">Sin pagos registrados</p>
+                          <p className="text-sm text-gray-500 mt-2">Registra un nuevo pago en el formulario de la izquierda.</p>
+                        </div>
                       </td>
                     </tr>
-                  ))}
+                  ) : (
+                    pagos.map((p) => (
+                      <tr key={p.id} className="hover:bg-gray-50">
+                        <td className="p-4 flex items-center gap-3">
+                          <div className="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-xs shrink-0">
+                            {getInitials(p.nombre_apellidos)}
+                          </div>
+                          <div className="font-semibold text-gray-900">{p.nombre_apellidos}</div>
+                        </td>
+                        <td className="p-4 capitalize text-gray-600">{p.tipo_pago}</td>
+                        <td className="p-4 font-bold text-gray-900">{p.importe} €</td>
+                        <td className="p-4"><span className={`px-2 py-1 text-xs font-bold rounded-full ${p.estado === 'pagado' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>{p.estado.toUpperCase()}</span></td>
+                        <td className="p-4 text-center">
+                          {p.estado === 'pendiente' && <button onClick={() => marcarPagado(p)} className="p-1.5 hover:bg-gray-200 rounded text-lg mr-1" title="Marcar Pagado">✅</button>}
+                          <button onClick={() => handleEdit(p)} className="p-1.5 hover:bg-gray-200 rounded text-lg mr-1" title="Editar">✏️</button>
+                          <button onClick={() => handleDelete(p.id)} className="p-1.5 hover:bg-gray-200 rounded text-lg" title="Eliminar">🗑️</button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>

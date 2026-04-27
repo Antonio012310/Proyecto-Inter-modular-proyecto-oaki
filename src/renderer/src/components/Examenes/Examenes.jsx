@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import toast from 'react-hot-toast'
 
 export default function Examenes() {
   const [examenes, setExamenes] = useState([])
@@ -19,12 +20,35 @@ export default function Examenes() {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    editId ? await window.api.updateExamen({ ...formData, id: editId }) : await window.api.addExamen(formData)
-    setEditId(null); cargarDatos(); setFormData({ ...estadoInicial, karateca_id: formData.karateca_id })
+    if (!formData.karateca_id) return toast.error('Debes seleccionar un alumno.')
+
+    try {
+      if (editId) {
+        await window.api.updateExamen({ ...formData, id: editId })
+        toast.success('Examen actualizado')
+      } else {
+        await window.api.addExamen(formData)
+        toast.success('Examen registrado')
+      }
+      setEditId(null); cargarDatos(); setFormData({ ...estadoInicial, karateca_id: formData.karateca_id })
+    } catch (error) { toast.error('Error al guardar') }
   }
 
   const handleEdit = (examen) => { setFormData(examen); setEditId(examen.id) }
-  const handleDelete = async (id) => { if (window.confirm('¿Borrar?')) { await window.api.deleteExamen(id); cargarDatos() } }
+  const handleDelete = async (id) => { 
+    if (window.confirm('¿Borrar?')) { 
+      await window.api.deleteExamen(id); 
+      toast.success('Examen eliminado'); 
+      cargarDatos() 
+    } 
+  }
+
+  const getInitials = (nombre) => {
+    if (!nombre) return '🥋'
+    const partes = nombre.split(' ')
+    if (partes.length >= 2) return (partes[0][0] + partes[1][0]).toUpperCase()
+    return nombre.substring(0, 2).toUpperCase()
+  }
 
   return (
     <div className="flex flex-col h-full">
@@ -75,8 +99,8 @@ export default function Examenes() {
                 </select>
               </div>
               <div className="flex gap-3 mt-4">
-                <button type='submit' className="flex-1 bg-oaki-red text-white py-2.5 px-4 rounded-lg font-bold">{editId ? 'Actualizar' : 'Guardar'}</button>
-                {editId && <button type='button' className="bg-gray-100 py-2.5 px-4 rounded-lg font-bold border" onClick={() => { setEditId(null); setFormData(estadoInicial) }}>Cancelar</button>}
+                <button type='submit' className="flex-1 bg-oaki-red text-white py-2.5 px-4 rounded-lg font-bold hover:bg-red-700 transition-colors">{editId ? 'Actualizar' : 'Guardar'}</button>
+                {editId && <button type='button' className="bg-gray-100 hover:bg-gray-200 py-2.5 px-4 rounded-lg font-bold border" onClick={() => { setEditId(null); setFormData(estadoInicial) }}>Cancelar</button>}
               </div>
             </form>
           </div>
@@ -94,17 +118,34 @@ export default function Examenes() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-200">
-                  {examenes.map((e) => (
-                    <tr key={e.id} className="hover:bg-gray-50">
-                      <td className="p-4 font-semibold">{e.nombre_apellidos}</td>
-                      <td className="p-4 font-medium">{e.cinturon}</td>
-                      <td className="p-4"><span className={`px-2 py-1 text-xs font-bold rounded-full ${e.resultado === 'Apto' ? 'bg-green-100 text-green-800' : e.resultado === 'No Apto' ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800'}`}>{e.resultado.toUpperCase()}</span></td>
-                      <td className="p-4 text-center">
-                        <button onClick={() => handleEdit(e)} className="p-1.5 hover:bg-gray-200 rounded text-lg mr-1">✏️</button>
-                        <button onClick={() => handleDelete(e.id)} className="p-1.5 hover:bg-gray-200 rounded text-lg">🗑️</button>
+                  {examenes.length === 0 ? (
+                    <tr>
+                      <td colSpan="4" className="p-16 text-center">
+                        <div className="flex flex-col items-center justify-center">
+                          <span className="text-6xl mb-4 opacity-80">🥋</span>
+                          <p className="text-lg font-bold text-gray-800">No hay exámenes registrados</p>
+                          <p className="text-sm text-gray-500 mt-2">Añade los pases de grado de tus alumnos desde aquí.</p>
+                        </div>
                       </td>
                     </tr>
-                  ))}
+                  ) : (
+                    examenes.map((e) => (
+                      <tr key={e.id} className="hover:bg-gray-50">
+                        <td className="p-4 flex items-center gap-3">
+                          <div className="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-xs shrink-0">
+                            {getInitials(e.nombre_apellidos)}
+                          </div>
+                          <div className="font-semibold text-gray-900">{e.nombre_apellidos}</div>
+                        </td>
+                        <td className="p-4 font-medium text-gray-600">{e.cinturon}</td>
+                        <td className="p-4"><span className={`px-2 py-1 text-xs font-bold rounded-full ${e.resultado === 'Apto' ? 'bg-green-100 text-green-800' : e.resultado === 'No Apto' ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800'}`}>{e.resultado.toUpperCase()}</span></td>
+                        <td className="p-4 text-center">
+                          <button onClick={() => handleEdit(e)} className="p-1.5 hover:bg-gray-200 rounded text-lg mr-1" title="Editar">✏️</button>
+                          <button onClick={() => handleDelete(e.id)} className="p-1.5 hover:bg-gray-200 rounded text-lg" title="Eliminar">🗑️</button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
