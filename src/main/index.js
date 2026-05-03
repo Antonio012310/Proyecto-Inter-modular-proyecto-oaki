@@ -104,6 +104,10 @@ app.whenReady().then(() => {
   ipcMain.handle('update-palo', (event, data) => updatePalo(data))
   ipcMain.handle('delete-palo', (event, id) => deletePalo(id))
 
+  ipcMain.handle('get-eventos', () => db.getEventos())
+  ipcMain.handle('add-evento', (_, data) => db.addEvento(data))
+  ipcMain.handle('delete-evento', (_, id) => db.deleteEvento(id))
+
   // Default open or close DevTools by F12 in development
   app.on('browser-window-created', (_, window) => {
     optimizer.watchWindowShortcuts(window)

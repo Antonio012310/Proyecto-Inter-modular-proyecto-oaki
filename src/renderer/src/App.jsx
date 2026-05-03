@@ -9,6 +9,7 @@ import Grupos from './components/Grupos/Grupos'
 import Horarios from './components/Horarios/Horarios'
 import Examenes from './components/Examenes/Examenes'
 import Competiciones from './components/Competiciones/Competiciones'
+import Informes from './components/Informes/Informes' 
 
 function App() {
   const [seccionActiva, setSeccionActiva] = useState('dashboard')
@@ -49,7 +50,8 @@ function App() {
           </div>
         </div>
 
-        <div className="flex flex-col px-3 gap-1 flex-1">
+        {/* Le añadimos overflow-y-auto por si la lista de botones crece mucho en pantallas pequeñas */}
+        <div className="flex flex-col px-3 gap-1 flex-1 overflow-y-auto">
           <div className={getNavClass('dashboard')} onClick={() => setSeccionActiva('dashboard')}>📊 Dashboard</div>
           <div className={getNavClass('karatecas')} onClick={handleNuevoKarateca}>🥋 Karatecas</div>
           <div className={getNavClass('pagos')} onClick={() => setSeccionActiva('pagos')}>💳 Pagos</div>
@@ -57,6 +59,9 @@ function App() {
           <div className={getNavClass('horarios')} onClick={() => setSeccionActiva('horarios')}>📅 Horarios</div>
           <div className={getNavClass('examenes')} onClick={() => setSeccionActiva('examenes')}>🎓 Exámenes</div>
           <div className={getNavClass('competiciones')} onClick={() => setSeccionActiva('competiciones')}>🏆 Competiciones</div>
+          
+          {/* NUEVO BOTÓN DE INFORMES */}
+          <div className={getNavClass('informes')} onClick={() => setSeccionActiva('informes')}>📑 Informes</div>
         </div>
 
         <div className="p-6 border-t border-white/10 flex items-center gap-3">
@@ -76,6 +81,9 @@ function App() {
         {seccionActiva === 'horarios' && <Horarios />}
         {seccionActiva === 'examenes' && <Examenes />}
         {seccionActiva === 'competiciones' && <Competiciones />}
+        
+        {/* NUEVA PANTALLA DE INFORMES */}
+        {seccionActiva === 'informes' && <Informes />}
       </main>
     </div>
   )
