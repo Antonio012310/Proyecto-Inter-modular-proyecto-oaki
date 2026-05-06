@@ -48,6 +48,15 @@ const api = {
   getEventos: () => ipcRenderer.invoke('get-eventos'),
   addEvento: (data) => ipcRenderer.invoke('add-evento', data),
   deleteEvento: (id) => ipcRenderer.invoke('delete-evento', id),
+
+  // Eventos
+  getEventos: () => ipcRenderer.invoke('get-eventos'),
+  addEvento: (data) => ipcRenderer.invoke('add-evento', data),
+  deleteEvento: (id) => ipcRenderer.invoke('delete-evento', id),
+
+  // Diario de Clase (NUEVO)
+  getDiario: (grupo_id, fecha) => ipcRenderer.invoke('get-diario', grupo_id, fecha),
+  saveDiario: (dataArray) => ipcRenderer.invoke('save-diario', dataArray),
 }
 
 if (process.contextIsolated) {

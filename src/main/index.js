@@ -1,31 +1,26 @@
-import { app, shell, BrowserWindow, ipcMain, screen } from 'electron';
-import { join } from 'path';
-import { electronApp, optimizer, is } from '@electron-toolkit/utils';
-import icon from '../../resources/icon.png?asset';
+import { app, shell, BrowserWindow, ipcMain } from 'electron'
+import { join } from 'path'
+import { electronApp, optimizer, is } from '@electron-toolkit/utils'
+import icon from '../../resources/icon.png?asset'
+
+// === 1. IMPORTACIONES DE LA BASE DE DATOS ===
 import { 
-  initDB, getKaratecas, addKarateca, updateKarateca, deleteKarateca,
-  getPagos, addPago, updatePago, deletePago,
-  getGrupos, addGrupo, updateGrupo, deleteGrupo,
-  getHorarios, addHorario, updateHorario, deleteHorario,
-  getExamenes, addExamen, updateExamen, deleteExamen,
-  getCompeticiones, addCompeticion, updateCompeticion, deleteCompeticion,
-  // ¡AQUÍ AÑADIMOS LAS FUNCIONES DE LOS PALOS!
-  getPalos, addPalo, updatePalo, deletePalo
-} from './database';
+  initDB, 
+  getKaratecas, addKarateca, updateKarateca, deleteKarateca, 
+  getPagos, addPago, updatePago, deletePago, 
+  getGrupos, addGrupo, updateGrupo, deleteGrupo, 
+  getHorarios, addHorario, updateHorario, deleteHorario, 
+  getExamenes, addExamen, updateExamen, deleteExamen, 
+  getCompeticiones, addCompeticion, updateCompeticion, deleteCompeticion, 
+  getPalos, addPalo, updatePalo, deletePalo,
+  getEventos, addEvento, deleteEvento, 
+  getDiario, saveDiario 
+} from './database'
 
 function createWindow() {
-  // 1. Obtenemos el tamaño del área de trabajo de la pantalla principal
-  const primaryDisplay = screen.getPrimaryDisplay()
-  const { width, height } = primaryDisplay.workAreaSize
-
-  // 2. Calculamos el 75% de ese ancho y alto
-  const windowWidth = Math.round(width * 0.75)
-  const windowHeight = Math.round(height * 0.75)
-
-  // 3. Create the browser window con las nuevas medidas dinámicas
   const mainWindow = new BrowserWindow({
-    width: windowWidth,
-    height: windowHeight,
+    width: 1200,
+    height: 800,
     show: false,
     autoHideMenuBar: true,
     ...(process.platform === 'linux' ? { icon } : {}),
@@ -44,8 +39,6 @@ function createWindow() {
     return { action: 'deny' }
   })
 
-  // HMR for renderer base on electron-vite cli.
-  // Load the remote URL for development or the local html file for production.
   if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
     mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL'])
   } else {
@@ -53,68 +46,67 @@ function createWindow() {
   }
 }
 
-// This method will be called when Electron has finished
-// initialization and is ready to create browser windows.
 app.whenReady().then(() => {
-  // Set app user model id for windows
   electronApp.setAppUserModelId('com.electron')
 
-  // Inicializamos la base de datos
-  initDB();
-
-  // Metodos de Karatecas
-  ipcMain.handle('get-karatecas', () => getKaratecas());
-  ipcMain.handle('add-karateca', (event, data) => addKarateca(data));
-  ipcMain.handle('delete-karateca', (event, id) => deleteKarateca(id));
-  ipcMain.handle('update-karateca', (event, id, data) => updateKarateca(id, data));
-
-  // Metodos de pagos
-  ipcMain.handle('get-pagos', () => getPagos())
-  ipcMain.handle('add-pago', (event, data) => addPago(data))
-  ipcMain.handle('update-pago', (event, data) => updatePago(data))
-  ipcMain.handle('delete-pago', (event, id) => deletePago(id))
-
-  // Metodos de grupos
-  ipcMain.handle('get-grupos', () => getGrupos())
-  ipcMain.handle('add-grupo', (event, data) => addGrupo(data))
-  ipcMain.handle('update-grupo', (event, data) => updateGrupo(data))
-  ipcMain.handle('delete-grupo', (event, id) => deleteGrupo(id))
-
-  // --- Escuchadores de Horarios ---
-  ipcMain.handle('get-horarios', () => getHorarios())
-  ipcMain.handle('add-horario', (event, data) => addHorario(data))
-  ipcMain.handle('update-horario', (event, data) => updateHorario(data))
-  ipcMain.handle('delete-horario', (event, id) => deleteHorario(id))
-
-  // --- Escuchadores de Exámenes ---
-  ipcMain.handle('get-examenes', () => getExamenes())
-  ipcMain.handle('add-examen', (event, data) => addExamen(data))
-  ipcMain.handle('update-examen', (event, data) => updateExamen(data))
-  ipcMain.handle('delete-examen', (event, id) => deleteExamen(id))
-
-  // --- Escuchadores de Competiciones ---
-  ipcMain.handle('get-competiciones', () => getCompeticiones())
-  ipcMain.handle('add-competicion', (event, data) => addCompeticion(data))
-  ipcMain.handle('update-competicion', (event, data) => updateCompeticion(data))
-  ipcMain.handle('delete-competicion', (event, id) => deleteCompeticion(id))
-
-  // --- ¡NUEVOS ESCUCHADORES DE PALOS! ---
-  ipcMain.handle('get-palos', () => getPalos())
-  ipcMain.handle('add-palo', (event, data) => addPalo(data))
-  ipcMain.handle('update-palo', (event, data) => updatePalo(data))
-  ipcMain.handle('delete-palo', (event, id) => deletePalo(id))
-
-  ipcMain.handle('get-eventos', () => db.getEventos())
-  ipcMain.handle('add-evento', (_, data) => db.addEvento(data))
-  ipcMain.handle('delete-evento', (_, id) => db.deleteEvento(id))
-
-  // Default open or close DevTools by F12 in development
   app.on('browser-window-created', (_, window) => {
     optimizer.watchWindowShortcuts(window)
   })
 
-  // IPC test
-  ipcMain.on('ping', () => console.log('pong'))
+  // === 2. INICIALIZAMOS LA BASE DE DATOS ===
+  initDB()
+
+  // === 3. CONECTAMOS LAS RUTAS (IPC HANDLERS) ===
+  // Karatecas
+  ipcMain.handle('get-karatecas', () => getKaratecas())
+  ipcMain.handle('add-karateca', (_, data) => addKarateca(data))
+  ipcMain.handle('update-karateca', (_, id, data) => updateKarateca(data || id))
+  ipcMain.handle('delete-karateca', (_, id) => deleteKarateca(id))
+
+  // Pagos
+  ipcMain.handle('get-pagos', () => getPagos())
+  ipcMain.handle('add-pago', (_, data) => addPago(data))
+  ipcMain.handle('update-pago', (_, data) => updatePago(data))
+  ipcMain.handle('delete-pago', (_, id) => deletePago(id))
+
+  // Grupos
+  ipcMain.handle('get-grupos', () => getGrupos())
+  ipcMain.handle('add-grupo', (_, data) => addGrupo(data))
+  ipcMain.handle('update-grupo', (_, data) => updateGrupo(data))
+  ipcMain.handle('delete-grupo', (_, id) => deleteGrupo(id))
+
+  // Horarios
+  ipcMain.handle('get-horarios', () => getHorarios())
+  ipcMain.handle('add-horario', (_, data) => addHorario(data))
+  ipcMain.handle('update-horario', (_, data) => updateHorario(data))
+  ipcMain.handle('delete-horario', (_, id) => deleteHorario(id))
+
+  // Exámenes
+  ipcMain.handle('get-examenes', () => getExamenes())
+  ipcMain.handle('add-examen', (_, data) => addExamen(data))
+  ipcMain.handle('update-examen', (_, data) => updateExamen(data))
+  ipcMain.handle('delete-examen', (_, id) => deleteExamen(id))
+
+  // Competiciones
+  ipcMain.handle('get-competiciones', () => getCompeticiones())
+  ipcMain.handle('add-competicion', (_, data) => addCompeticion(data))
+  ipcMain.handle('update-competicion', (_, data) => updateCompeticion(data))
+  ipcMain.handle('delete-competicion', (_, id) => deleteCompeticion(id))
+
+  // Palos
+  ipcMain.handle('get-palos', () => getPalos())
+  ipcMain.handle('add-palo', (_, data) => addPalo(data))
+  ipcMain.handle('update-palo', (_, data) => updatePalo(data))
+  ipcMain.handle('delete-palo', (_, id) => deletePalo(id))
+
+  // Eventos
+  ipcMain.handle('get-eventos', () => getEventos())
+  ipcMain.handle('add-evento', (_, data) => addEvento(data))
+  ipcMain.handle('delete-evento', (_, id) => deleteEvento(id))
+
+  // Diario de Clase (NUEVO)
+  ipcMain.handle('get-diario', (_, grupo_id, fecha) => getDiario(grupo_id, fecha))
+  ipcMain.handle('save-diario', (_, dataArray) => saveDiario(dataArray))
 
   createWindow()
 

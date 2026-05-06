@@ -10,6 +10,7 @@ import Horarios from './components/Horarios/Horarios'
 import Examenes from './components/Examenes/Examenes'
 import Competiciones from './components/Competiciones/Competiciones'
 import Informes from './components/Informes/Informes' 
+import Diario from "./components/Diario/Diario";
 
 function App() {
   const [seccionActiva, setSeccionActiva] = useState('dashboard')
@@ -59,9 +60,8 @@ function App() {
           <div className={getNavClass('horarios')} onClick={() => setSeccionActiva('horarios')}>📅 Horarios</div>
           <div className={getNavClass('examenes')} onClick={() => setSeccionActiva('examenes')}>🎓 Exámenes</div>
           <div className={getNavClass('competiciones')} onClick={() => setSeccionActiva('competiciones')}>🏆 Competiciones</div>
-          
-          {/* NUEVO BOTÓN DE INFORMES */}
           <div className={getNavClass('informes')} onClick={() => setSeccionActiva('informes')}>📑 Informes</div>
+          <div className={getNavClass('diario')} onClick={() => setSeccionActiva('diario')}>📝 Diario Clase</div>
         </div>
 
         <div className="p-6 border-t border-white/10 flex items-center gap-3">
@@ -81,9 +81,8 @@ function App() {
         {seccionActiva === 'horarios' && <Horarios />}
         {seccionActiva === 'examenes' && <Examenes />}
         {seccionActiva === 'competiciones' && <Competiciones />}
-        
-        {/* NUEVA PANTALLA DE INFORMES */}
         {seccionActiva === 'informes' && <Informes />}
+        {seccionActiva === 'diario' && <Diario />}
       </main>
     </div>
   )

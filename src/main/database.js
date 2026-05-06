@@ -27,14 +27,27 @@ export function initDB() {
   const createPalosTable = `CREATE TABLE IF NOT EXISTS palos (id INTEGER PRIMARY KEY AUTOINCREMENT, tecnico_ausente_id INTEGER NOT NULL, tecnico_sustituto_id INTEGER NOT NULL, fecha TEXT NOT NULL, estado TEXT DEFAULT 'pendiente', FOREIGN KEY (tecnico_ausente_id) REFERENCES karatecas (id) ON DELETE CASCADE, FOREIGN KEY (tecnico_sustituto_id) REFERENCES karatecas (id) ON DELETE CASCADE);`
   db.exec(createPalosTable)
 
-  // NUEVA TABLA: EVENTOS
   const createEventosTable = `CREATE TABLE IF NOT EXISTS eventos (id INTEGER PRIMARY KEY AUTOINCREMENT, titulo TEXT NOT NULL, fecha TEXT NOT NULL, tipo TEXT DEFAULT 'general');`
   db.exec(createEventosTable)
 
-  console.log('Base de datos inicializada (Con Eventos).')
+  // NUEVA TABLA: DIARIO DE CLASE (Asistencia y Comentarios)
+  const createDiarioTable = `CREATE TABLE IF NOT EXISTS diario_clase (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    karateca_id INTEGER NOT NULL,
+    grupo_id INTEGER NOT NULL,
+    fecha TEXT NOT NULL,
+    asistencia TEXT DEFAULT 'presente',
+    observaciones TEXT,
+    FOREIGN KEY (karateca_id) REFERENCES karatecas (id) ON DELETE CASCADE,
+    FOREIGN KEY (grupo_id) REFERENCES grupos (id) ON DELETE CASCADE,
+    UNIQUE(karateca_id, fecha) -- Evita duplicar la asistencia el mismo día
+  );`
+  db.exec(createDiarioTable)
+
+  console.log('Base de datos inicializada (Con Diario de Clase).')
 }
 
-// === FUNCIONES CRUD ===
+// === FUNCIONES CRUD EXISTENTES ===
 export function getKaratecas() { return db.prepare('SELECT karatecas.*, grupos.nombre as nombre_grupo FROM karatecas LEFT JOIN grupos ON karatecas.grupo_id = grupos.id').all() }
 export function addKarateca(data) { const grupoIdSeguro = data.grupo_id === '' ? null : data.grupo_id; return db.prepare(`INSERT INTO karatecas (nombre_apellidos, dni, fecha_nacimiento, direccion, telefono, email, licencia_federativa, proteccion_datos, derechos_imagen, tipo, grados, titulaciones, categoria, ficha_medica, tutor_1, tutor_1_telefono, tutor_2, tutor_2_telefono, custodia, grupo_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(data.nombre_apellidos, data.dni, data.fecha_nacimiento, data.direccion, data.telefono, data.email, data.licencia_federativa, data.proteccion_datos, data.derechos_imagen, data.tipo, data.grados, data.titulaciones, data.categoria, data.ficha_medica, data.tutor_1, data.tutor_1_telefono, data.tutor_2, data.tutor_2_telefono, data.custodia, grupoIdSeguro).lastInsertRowid }
 export function updateKarateca(data) { const grupoIdSeguro = data.grupo_id === '' ? null : data.grupo_id; return db.prepare(`UPDATE karatecas SET nombre_apellidos = ?, dni = ?, fecha_nacimiento = ?, direccion = ?, telefono = ?, email = ?, licencia_federativa = ?, proteccion_datos = ?, derechos_imagen = ?, tipo = ?, grados = ?, titulaciones = ?, categoria = ?, ficha_medica = ?, tutor_1 = ?, tutor_1_telefono = ?, tutor_2 = ?, tutor_2_telefono = ?, custodia = ?, grupo_id = ? WHERE id = ?`).run(data.nombre_apellidos, data.dni, data.fecha_nacimiento, data.direccion, data.telefono, data.email, data.licencia_federativa, data.proteccion_datos, data.derechos_imagen, data.tipo, data.grados, data.titulaciones, data.categoria, data.ficha_medica, data.tutor_1, data.tutor_1_telefono, data.tutor_2, data.tutor_2_telefono, data.custodia, grupoIdSeguro, data.id).changes }
@@ -70,9 +83,26 @@ export function addPalo(data) { return db.prepare('INSERT INTO palos (tecnico_au
 export function updatePalo(data) { return db.prepare('UPDATE palos SET tecnico_ausente_id = ?, tecnico_sustituto_id = ?, fecha = ?, estado = ? WHERE id = ?').run(data.tecnico_ausente_id, data.tecnico_sustituto_id, data.fecha, data.estado, data.id).changes }
 export function deletePalo(id) { return db.prepare('DELETE FROM palos WHERE id = ?').run(id).changes }
 
-// NUEVAS FUNCIONES CRUD EVENTOS
 export function getEventos() { return db.prepare('SELECT * FROM eventos ORDER BY fecha ASC').all() }
 export function addEvento(data) { return db.prepare('INSERT INTO eventos (titulo, fecha, tipo) VALUES (?, ?, ?)').run(data.titulo, data.fecha, data.tipo).lastInsertRowid }
 export function deleteEvento(id) { return db.prepare('DELETE FROM eventos WHERE id = ?').run(id).changes }
+
+// === NUEVAS FUNCIONES CRUD DIARIO CLASE (ASISTENCIA) ===
+export function getDiario(grupo_id, fecha) { 
+  return db.prepare('SELECT * FROM diario_clase WHERE grupo_id = ? AND fecha = ?').all(grupo_id, fecha) 
+}
+export function saveDiario(dataArray) {
+  // Usamos ON CONFLICT para que si ya existe la asistencia de ese niño ese día, simplemente actualice el dato
+  const stmt = db.prepare(`INSERT INTO diario_clase (karateca_id, grupo_id, fecha, asistencia, observaciones) VALUES (?, ?, ?, ?, ?) ON CONFLICT(karateca_id, fecha) DO UPDATE SET asistencia=excluded.asistencia, observaciones=excluded.observaciones`);
+  
+  // Guardamos todos los alumnos del grupo de golpe con una transacción (muy rápido)
+  const insertMany = db.transaction((rows) => {
+    for (const row of rows) {
+      stmt.run(row.karateca_id, row.grupo_id, row.fecha, row.asistencia, row.observaciones);
+    }
+  });
+  insertMany(dataArray);
+  return true;
+}
 
 export default db
