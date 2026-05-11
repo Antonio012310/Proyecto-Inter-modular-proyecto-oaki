@@ -11,7 +11,7 @@ const KYUS_INFANTILES = [
   { id: 'n', nombre: 'Naranja' }, { id: 'n-v', nombre: 'Naranja-Verde' },
   { id: 'v', nombre: 'Verde' }, { id: 'v-a', nombre: 'Verde-Azul' },
   { id: 'az', nombre: 'Azul' }, { id: 'a-m', nombre: 'Azul-Marrón' },
-  { id: 'm', nombre: 'Marrón' }, { id: 'cni', nombre: 'Cinturón Negro Infantil' }
+  { id: 'm', nombre: 'Marrón' }, { id: 'm-n', nombre: 'Marrón-Negro' }, { id: 'cni', nombre: 'Cinturón Negro Infantil' }
 ];
 
 const KYUS_ADULTOS = [
@@ -28,7 +28,7 @@ const DANES = [
   { id: 'cn9d', nombre: 'Cinturón Negro 9º Dan' }, { id: 'cn10d', nombre: 'Cinturón Negro 10º Dan' }
 ];
 
-export default function Karatecas({ karatecaEdit, onGuardado }) {
+export default function Karatecas({ inicialAEditar, onGuardado, esModal = false }) {
   const [grupos, setGrupos] = useState([])
   const [activeTab, setActiveTab] = useState('alumno')
 
@@ -48,26 +48,25 @@ export default function Karatecas({ karatecaEdit, onGuardado }) {
   useEffect(() => { cargarGrupos() }, [])
 
   useEffect(() => {
-    if (karatecaEdit) {
-      setFormData(karatecaEdit)
-      setActiveTab(karatecaEdit.tipo)
+    if (inicialAEditar) {
+      setFormData(inicialAEditar)
+      setActiveTab(inicialAEditar.tipo)
       
-      if (karatecaEdit.grados) {
+      if (inicialAEditar.grados) {
         try {
-          const gradosParseados = JSON.parse(karatecaEdit.grados)
+          const gradosParseados = JSON.parse(inicialAEditar.grados)
           setHistorialGrados(Array.isArray(gradosParseados) ? gradosParseados : [])
         } catch (error) {
-          setHistorialGrados([{ disciplina: 'Karate', grado: karatecaEdit.grados, fecha: '', registro: '' }])
+          setHistorialGrados([{ disciplina: 'Karate', grado: inicialAEditar.grados, fecha: '', registro: '' }])
         }
       } else {
         setHistorialGrados([])
       }
-
     } else {
       setFormData(estadoInicial)
       setHistorialGrados([])
     }
-  }, [karatecaEdit])
+  }, [inicialAEditar])
 
   const cargarGrupos = async () => {
     try { setGrupos(await window.api.getGrupos()) } 
@@ -100,15 +99,18 @@ export default function Karatecas({ karatecaEdit, onGuardado }) {
     }
 
     try {
-      if (karatecaEdit) {
-        await window.api.updateKarateca({ ...datosParaGuardar, id: karatecaEdit.id })
+      if (inicialAEditar) {
+        await window.api.updateKarateca({ ...datosParaGuardar, id: inicialAEditar.id })
         toast.success(`${formData.tipo === 'tecnico' ? 'Técnico' : 'Alumno'} actualizado`)
       } else {
         await window.api.addKarateca(datosParaGuardar)
         toast.success(`Nuevo ${formData.tipo === 'tecnico' ? 'técnico' : 'alumno'} registrado`)
       }
-      setFormData(estadoInicial)
-      setHistorialGrados([])
+      
+      if (!esModal) {
+        setFormData(estadoInicial)
+        setHistorialGrados([])
+      }
       onGuardado() 
     } catch (error) { 
       toast.error('Error al guardar. Verifica el DNI.') 
@@ -133,32 +135,33 @@ export default function Karatecas({ karatecaEdit, onGuardado }) {
   else { opcionesCinturones = [...KYUS_ADULTOS, ...DANES]; }
 
   return (
-    <div className="flex flex-col h-full max-w-5xl mx-auto overflow-y-auto pb-10 pr-2">
+    <div className={`flex flex-col h-full max-w-5xl mx-auto ${esModal ? 'p-2' : 'pb-10 pr-2'}`}>
       
-      <div className="flex justify-between items-end mb-6 border-b border-gray-200 pb-4 shrink-0">
-        <div>
-          <h1 className="text-3xl font-extrabold text-gray-900 flex items-center gap-3">
-            {karatecaEdit ? <><FaEdit className="text-blue-600" /> Modificar Registro</> : <><FaUserPlus className="text-blue-600" /> Nuevo Registro</>}
-          </h1>
-        </div>
-        {!karatecaEdit && (
-          <div className="flex bg-gray-100 p-1 rounded-lg">
-            <button type="button" className={`px-4 py-2 rounded-md text-sm font-bold transition-colors flex items-center gap-2 ${activeTab === 'alumno' ? 'bg-white shadow text-gray-900' : 'text-gray-500 hover:text-gray-700'}`} onClick={() => handleTabChange('alumno')}>
-              <FaUserGraduate /> Alumnos
-            </button>
-            <button type="button" className={`px-4 py-2 rounded-md text-sm font-bold transition-colors flex items-center gap-2 ${activeTab === 'tecnico' ? 'bg-white shadow text-gray-900' : 'text-gray-500 hover:text-gray-700'}`} onClick={() => handleTabChange('tecnico')}>
-              <FaChalkboardTeacher /> Técnicos
-            </button>
+      {!esModal && (
+        <div className="flex justify-between items-end mb-6 border-b border-gray-200 pb-4 shrink-0">
+          <div>
+            <h1 className="text-3xl font-extrabold text-gray-900 flex items-center gap-3">
+              {inicialAEditar ? <><FaEdit className="text-blue-600" /> Modificar Registro</> : <><FaUserPlus className="text-blue-600" /> Nuevo Registro</>}
+            </h1>
           </div>
-        )}
-      </div>
+          {!inicialAEditar && (
+            <div className="flex bg-gray-100 p-1 rounded-lg">
+              <button type="button" className={`px-4 py-2 rounded-md text-sm font-bold transition-colors flex items-center gap-2 ${activeTab === 'alumno' ? 'bg-white shadow text-gray-900' : 'text-gray-500 hover:text-gray-700'}`} onClick={() => handleTabChange('alumno')}>
+                <FaUserGraduate /> Alumnos
+              </button>
+              <button type="button" className={`px-4 py-2 rounded-md text-sm font-bold transition-colors flex items-center gap-2 ${activeTab === 'tecnico' ? 'bg-white shadow text-gray-900' : 'text-gray-500 hover:text-gray-700'}`} onClick={() => handleTabChange('tecnico')}>
+                <FaChalkboardTeacher /> Técnicos
+              </button>
+            </div>
+          )}
+        </div>
+      )}
 
-      <form onSubmit={handleSubmit} className="bg-white rounded-xl p-8 shadow-sm border border-gray-200">
+      <form onSubmit={handleSubmit} className={`bg-white rounded-xl ${esModal ? 'p-6' : 'p-8 shadow-sm border border-gray-200'}`}>
         
         <div className="flex justify-end gap-3 mb-6">
-          {karatecaEdit && (<button type="button" onClick={onGuardado} className="px-5 py-2.5 rounded-lg font-bold border border-gray-300 text-gray-700 bg-gray-50 hover:bg-gray-100 transition-colors">Cancelar</button>)}
           <button type="submit" className={`px-6 py-2.5 rounded-lg font-bold text-white shadow-md transition-colors ${activeTab === 'alumno' ? 'bg-blue-600 hover:bg-blue-700' : 'bg-gray-800 hover:bg-black'}`}>
-            {karatecaEdit ? 'Actualizar Cambios' : `Guardar ${activeTab === 'tecnico' ? 'Técnico' : 'Alumno'}`}
+            {inicialAEditar ? 'Guardar Cambios' : `Registrar ${activeTab === 'tecnico' ? 'Técnico' : 'Alumno'}`}
           </button>
         </div>
 
@@ -304,7 +307,7 @@ export default function Karatecas({ karatecaEdit, onGuardado }) {
                 </select>
              </div>
              <div className="flex-1 min-w-[130px]">
-                 <label className="block text-xs font-bold text-blue-900 mb-1">Fecha de Examen</label>
+                 <label className="block text-xs font-bold text-blue-900 mb-1">Fecha</label>
                  <input type="date" className="w-full p-2.5 text-sm border border-blue-200 rounded-lg outline-none focus:border-blue-500 bg-white" value={nuevoGrado.fecha} onChange={(e) => setNuevoGrado({...nuevoGrado, fecha: e.target.value})} />
              </div>
              <div className="flex-1 min-w-[130px]">
@@ -312,7 +315,7 @@ export default function Karatecas({ karatecaEdit, onGuardado }) {
                  <input type="text" className="w-full p-2.5 text-sm border border-blue-200 rounded-lg outline-none focus:border-blue-500 bg-white" value={nuevoGrado.registro} onChange={(e) => setNuevoGrado({...nuevoGrado, registro: e.target.value})} placeholder="Ej: 987654"/>
              </div>
              <button type="button" onClick={agregarFilaGrado} className="bg-blue-600 text-white font-bold px-6 py-2.5 rounded-lg hover:bg-blue-700 transition-colors shadow-sm">
-                Añadir al historial
+                Añadir
              </button>
           </div>
 
@@ -348,7 +351,7 @@ export default function Karatecas({ karatecaEdit, onGuardado }) {
           ) : (
             <div className="text-center p-8 border-2 border-dashed border-gray-200 rounded-xl bg-gray-50">
               <FaClipboardList className="text-4xl mx-auto mb-3 text-gray-300" />
-              <p className="text-gray-500 font-medium text-sm">Este miembro no tiene grados registrados en su historial todavía.<br/>Usa el panel azul de arriba para añadirlos.</p>
+              <p className="text-gray-500 font-medium text-sm">Este miembro no tiene grados registrados en su historial todavía.</p>
             </div>
           )}
         </div>

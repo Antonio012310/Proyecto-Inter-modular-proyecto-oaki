@@ -4,20 +4,20 @@ import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import fs from 'fs'
 
-// Importamos todas las funciones necesarias de database.js
 import { 
-  initDB, 
-  getKaratecas, addKarateca, updateKarateca, deleteKarateca, 
+  initDB, getKaratecas, addKarateca, updateKarateca, deleteKarateca, 
   getPagos, addPago, updatePago, deletePago, 
   getGrupos, addGrupo, updateGrupo, deleteGrupo, 
   getHorarios, addHorario, updateHorario, deleteHorario, 
-  getExamenes, addExamen, updateExamen, deleteExamen, 
-  getCompeticiones, addCompeticion, updateCompeticion, deleteCompeticion, 
+  getExamenes, addExamen, updateExamen, deleteExamen,
+  getCompeticiones, 
   getPalos, addPalo, updatePalo, deletePalo,
   getEventos, addEvento, deleteEvento, 
   getDiario, saveDiario,
-  obtenerTodosLosDatos, restaurarDesdeDatos // Estas son las nuevas para JSON
+  obtenerTodosLosDatos, restaurarDesdeDatos 
 } from './database'
+
+process.on('uncaughtException', (err) => console.error("ERROR CRÍTICO NO CAPTURADO:", err));
 
 function createWindow() {
   const mainWindow = new BrowserWindow({
@@ -28,14 +28,7 @@ function createWindow() {
       sandbox: false
     }
   })
-
-  mainWindow.on('ready-to-show', () => { mainWindow.show() })
-
-  mainWindow.webContents.setWindowOpenHandler((details) => {
-    shell.openExternal(details.url)
-    return { action: 'deny' }
-  })
-
+  mainWindow.on('ready-to-show', () => mainWindow.show())
   if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
     mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL'])
   } else {
@@ -45,133 +38,97 @@ function createWindow() {
 
 app.whenReady().then(() => {
   electronApp.setAppUserModelId('com.electron')
-  app.on('browser-window-created', (_, window) => { optimizer.watchWindowShortcuts(window) })
+  app.on('browser-window-created', (_, window) => optimizer.watchWindowShortcuts(window))
 
-  // 1. Inicializar Base de Datos
-  initDB()
+  try { initDB(); } catch(e) { console.error("Error inicializando BD", e) }
 
-  // 2. Handlers IPC para Base de Datos
+  // --- HANDLERS CRUD ---
   ipcMain.handle('get-karatecas', () => getKaratecas())
-  ipcMain.handle('add-karateca', (_, data) => addKarateca(data))
-  ipcMain.handle('update-karateca', (_, data) => updateKarateca(data))
+  ipcMain.handle('add-karateca', (_, d) => addKarateca(d))
+  ipcMain.handle('update-karateca', (_, d) => updateKarateca(d))
   ipcMain.handle('delete-karateca', (_, id) => deleteKarateca(id))
   
   ipcMain.handle('get-pagos', () => getPagos())
-  ipcMain.handle('add-pago', (_, data) => addPago(data))
-  ipcMain.handle('update-pago', (_, data) => updatePago(data))
+  ipcMain.handle('add-pago', (_, d) => addPago(d))
+  ipcMain.handle('update-pago', (_, d) => updatePago(d)) 
   ipcMain.handle('delete-pago', (_, id) => deletePago(id))
   
   ipcMain.handle('get-grupos', () => getGrupos())
-  ipcMain.handle('add-grupo', (_, data) => addGrupo(data))
-  ipcMain.handle('update-grupo', (_, data) => updateGrupo(data))
+  ipcMain.handle('add-grupo', (_, d) => addGrupo(d))
+  ipcMain.handle('update-grupo', (_, d) => updateGrupo(d))
   ipcMain.handle('delete-grupo', (_, id) => deleteGrupo(id))
   
-  ipcMain.handle('get-horarios', () => getHorarios())
-  ipcMain.handle('add-horario', (_, data) => addHorario(data))
-  ipcMain.handle('update-horario', (_, data) => updateHorario(data))
-  ipcMain.handle('delete-horario', (_, id) => deleteHorario(id))
-  
-  ipcMain.handle('get-examenes', () => getExamenes())
-  ipcMain.handle('add-examen', (_, data) => addExamen(data))
-  ipcMain.handle('update-examen', (_, data) => updateExamen(data))
-  ipcMain.handle('delete-examen', (_, id) => deleteExamen(id))
-  
-  ipcMain.handle('get-competiciones', () => getCompeticiones())
-  ipcMain.handle('add-competicion', (_, data) => addCompeticion(data))
-  ipcMain.handle('update-competicion', (_, data) => updateCompeticion(data))
-  ipcMain.handle('delete-competicion', (_, id) => deleteCompeticion(id))
-  
-  ipcMain.handle('get-palos', () => getPalos())
-  ipcMain.handle('add-palo', (_, data) => addPalo(data))
-  ipcMain.handle('update-palo', (_, data) => updatePalo(data))
-  ipcMain.handle('delete-palo', (_, id) => deletePalo(id))
-  
   ipcMain.handle('get-eventos', () => getEventos())
-  ipcMain.handle('add-evento', (_, data) => addEvento(data))
+  ipcMain.handle('add-evento', (_, d) => addEvento(d))
   ipcMain.handle('delete-evento', (_, id) => deleteEvento(id))
   
-  ipcMain.handle('get-diario', (_, grupo_id, fecha) => getDiario(grupo_id, fecha))
-  ipcMain.handle('save-diario', (_, dataArray) => saveDiario(dataArray))
+  ipcMain.handle('get-examenes', () => getExamenes())
+  ipcMain.handle('add-examen', (_, d) => addExamen(d))
+  ipcMain.handle('update-examen', (_, d) => updateExamen(d))
+  ipcMain.handle('delete-examen', (_, id) => deleteExamen(id))
 
-  // 3. Handlers para Personalización (Logo y Config)
-  const configPath = join(app.getPath('userData'), 'config_oaki.json')
+  ipcMain.handle('get-horarios', () => getHorarios())
+  ipcMain.handle('add-horario', (_, d) => addHorario(d))
+  ipcMain.handle('update-horario', (_, d) => updateHorario(d)) // <- SOLUCIONADO
+  ipcMain.handle('delete-horario', (_, id) => deleteHorario(id))
+  
+  ipcMain.handle('get-competiciones', () => getCompeticiones())
 
+  // PALOS (SOLUCIONADO)
+  ipcMain.handle('get-palos', () => getPalos())
+  ipcMain.handle('add-palo', (_, d) => addPalo(d))
+  ipcMain.handle('update-palo', (_, d) => updatePalo(d))
+  ipcMain.handle('delete-palo', (_, id) => deletePalo(id))
+
+  ipcMain.handle('get-diario', (_, g, f) => getDiario(g, f))
+  ipcMain.handle('save-diario', (_, a) => saveDiario(a))
+
+  const userData = app.getPath('userData');
   ipcMain.handle('save-logo', (_, { base64Data }) => {
-    try {
-      const logoPath = join(app.getPath('userData'), 'custom-logo.png')
-      fs.writeFileSync(logoPath, Buffer.from(base64Data, 'base64'))
-      return true
-    } catch (e) { return false }
+    try { fs.writeFileSync(join(userData, 'custom-logo.png'), Buffer.from(base64Data, 'base64')); return true; } catch (e) { return false }
   })
-
   ipcMain.handle('load-logo', () => {
-    const logoPath = join(app.getPath('userData'), 'custom-logo.png')
-    if (fs.existsSync(logoPath)) {
-      return `data:image/png;base64,${fs.readFileSync(logoPath).toString('base64')}`
-    }
-    return null
+    const p = join(userData, 'custom-logo.png'); return fs.existsSync(p) ? `data:image/png;base64,${fs.readFileSync(p).toString('base64')}` : null;
   })
-
-  ipcMain.handle('save-config', (_, config) => {
-    try {
-      fs.writeFileSync(configPath, JSON.stringify(config))
-      return true
-    } catch (e) { return false }
+  ipcMain.handle('save-config', (_, c) => {
+    try { fs.writeFileSync(join(userData, 'config_oaki.json'), JSON.stringify(c)); return true } catch (e) { return false }
   })
-
   ipcMain.handle('load-config', () => {
-    if (fs.existsSync(configPath)) {
-      return JSON.parse(fs.readFileSync(configPath))
-    }
-    return { titulo: 'CLUB DEPORTIVO', subtitulo: 'OAKI' }
+    const p = join(userData, 'config_oaki.json'); return fs.existsSync(p) ? JSON.parse(fs.readFileSync(p)) : { titulo: 'CLUB DEPORTIVO', subtitulo: 'OAKI' };
   })
 
-  // 4. Handlers para Exportar/Importar DATOS (JSON)
   ipcMain.handle('export-db', async () => {
     try {
       const { canceled, filePath } = await dialog.showSaveDialog({
-        title: 'Exportar Datos del Club',
-        defaultPath: 'Club_Oaki_Datos.json',
-        filters: [{ name: 'Archivo JSON', extensions: ['json'] }]
-      })
-
-      if (canceled || !filePath) return false
-
-      const datos = obtenerTodosLosDatos() // Extrae objetos de la DB
-      fs.writeFileSync(filePath, JSON.stringify(datos, null, 2), 'utf-8')
-      return true
-    } catch (error) {
-      console.error("Error al exportar JSON:", error)
-      return false
-    }
+        title: 'Exportar Datos', defaultPath: 'Copia_Oaki.json', filters: [{ name: 'JSON', extensions: ['json'] }]
+      });
+      if (canceled || !filePath) return false;
+      fs.writeFileSync(filePath, JSON.stringify(obtenerTodosLosDatos(), null, 2));
+      return true;
+    } catch (e) { return false; }
   })
 
   ipcMain.handle('import-db', async () => {
     try {
       const { canceled, filePaths } = await dialog.showOpenDialog({
-        title: 'Importar Datos del Club',
-        properties: ['openFile'],
-        filters: [{ name: 'Archivo JSON', extensions: ['json'] }]
-      })
-
-      if (canceled || filePaths.length === 0) return false
-
-      const contenido = fs.readFileSync(filePaths[0], 'utf-8')
-      const datosJson = JSON.parse(contenido)
-
-      restaurarDesdeDatos(datosJson) // Limpia e inserta en la DB
+        title: 'Importar Datos', properties: ['openFile'], filters: [{ name: 'JSON', extensions: ['json'] }]
+      });
+      if (canceled || filePaths.length === 0) return false;
       
-      app.relaunch() // Reinicia para refrescar todo
-      app.exit(0)
-      return true
-    } catch (error) {
-      console.error("Error al importar JSON:", error)
-      return false
+      const raw = fs.readFileSync(filePaths[0], 'utf-8');
+      restaurarDesdeDatos(JSON.parse(raw));
+
+      const wins = BrowserWindow.getAllWindows();
+      if (wins.length > 0) wins[0].webContents.send('db-actualizada');
+      
+      return true;
+    } catch (e) { 
+      console.error("Fallo al importar:", e);
+      return false; 
     }
   })
 
   createWindow()
-  app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow() })
 })
 
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit() })

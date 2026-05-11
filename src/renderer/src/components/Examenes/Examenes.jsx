@@ -2,6 +2,14 @@ import { useState, useEffect } from 'react'
 import toast from 'react-hot-toast'
 import { FaGraduationCap, FaEdit, FaTrash, FaPlus, FaCheck, FaTimes, FaHourglassHalf } from 'react-icons/fa'
 
+const TODOS_LOS_CINTURONES = [
+  'Blanco', 'Blanco-Amarillo', 'Amarillo', 'Amarillo-Naranja', 
+  'Naranja', 'Naranja-Verde', 'Verde', 'Verde-Azul', 
+  'Azul', 'Azul-Marrón', 'Marrón', 'Marrón-Negro', 'Cinturón Negro Infantil',
+  'Cinturón Negro 1º Dan', 'Cinturón Negro 2º Dan', 'Cinturón Negro 3º Dan', 
+  'Cinturón Negro 4º Dan', 'Cinturón Negro 5º Dan'
+];
+
 export default function Examenes() {
   const [examenes, setExamenes] = useState([])
   const [karatecas, setKaratecas] = useState([])
@@ -37,7 +45,7 @@ export default function Examenes() {
 
   const handleEdit = (examen) => { setFormData(examen); setEditId(examen.id) }
   const handleDelete = async (id) => { 
-    if (window.confirm('¿Borrar?')) { 
+    if (window.confirm('¿Borrar este examen definitivamente?')) { 
       await window.api.deleteExamen(id); 
       toast.success('Examen eliminado'); 
       cargarDatos() 
@@ -94,13 +102,9 @@ export default function Examenes() {
               <div>
                 <label className="block text-sm font-semibold text-gray-600 mb-1">Cinturón Objetivo</label>
                 <select name='cinturon' className="w-full p-2.5 border border-gray-300 rounded-lg outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500" value={formData.cinturon} onChange={handleChange}>
-                  <option value='Blanco-Amarillo'>Blanco-Amarillo</option>
-                  <option value='Amarillo'>Amarillo</option>
-                  <option value='Naranja'>Naranja</option>
-                  <option value='Verde'>Verde</option>
-                  <option value='Azul'>Azul</option>
-                  <option value='Marrón'>Marrón</option>
-                  <option value='Negro 1º Dan'>Negro 1º Dan</option>
+                  {TODOS_LOS_CINTURONES.map(cinturon => (
+                    <option key={cinturon} value={cinturon}>{cinturon}</option>
+                  ))}
                 </select>
               </div>
               <div className="flex gap-3 mt-4">
@@ -129,7 +133,6 @@ export default function Examenes() {
                         <div className="flex flex-col items-center justify-center">
                           <FaGraduationCap className="text-5xl mb-4 text-gray-300" />
                           <p className="text-lg font-bold text-gray-800">No hay exámenes registrados</p>
-                          <p className="text-sm text-gray-500 mt-1">Añade los pases de grado de tus alumnos desde aquí.</p>
                         </div>
                       </td>
                     </tr>

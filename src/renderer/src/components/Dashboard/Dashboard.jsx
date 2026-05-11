@@ -4,7 +4,7 @@ import {
   FaUserGraduate, FaMoneyBillWave, FaExclamationTriangle, FaUsers, 
   FaSearch, FaEdit, FaTrash, FaExclamationCircle, FaTrophy, 
   FaChalkboardTeacher, FaChevronDown, FaChevronUp, FaArrowRight, 
-  FaCalendarAlt, FaCalendarDay, FaUmbrellaBeach, FaPlus 
+  FaCalendarAlt, FaCalendarDay, FaUmbrellaBeach, FaFileInvoiceDollar 
 } from 'react-icons/fa'
 
 export default function Dashboard({ onEditar }) {
@@ -17,8 +17,6 @@ export default function Dashboard({ onEditar }) {
   const [examenes, setExamenes] = useState([])
   const [competiciones, setCompeticiones] = useState([])
   const [eventosExtras, setEventosExtras] = useState([])
-  const [mostrarFormEvento, setMostrarFormEvento] = useState(false)
-  const [nuevoEvento, setNuevoEvento] = useState({ titulo: '', fecha: '', tipo: 'festivo' })
   
   const [tecnicoExpandido, setTecnicoExpandido] = useState(null)
 
@@ -51,17 +49,6 @@ export default function Dashboard({ onEditar }) {
     }
   }
 
-  const handleGuardarEvento = async (e) => {
-    e.preventDefault()
-    try {
-      await window.api.addEvento(nuevoEvento)
-      toast.success('Evento añadido a la agenda')
-      setNuevoEvento({ titulo: '', fecha: '', tipo: 'festivo' })
-      setMostrarFormEvento(false)
-      cargarDatos()
-    } catch (error) { toast.error('Error al guardar el evento') }
-  }
-
   const esMenor = (fecha) => {
     if (!fecha) return false;
     const hoy = new Date();
@@ -79,7 +66,10 @@ export default function Dashboard({ onEditar }) {
   const ingresosDelMes = pagos
     .filter(p => { const f = new Date(p.fecha); return p.estado?.toLowerCase() === 'pagado' && f.getMonth() === mesActual && f.getFullYear() === añoActual })
     .reduce((sum, pago) => sum + pago.importe, 0)
-  const pagosPendientes = pagos.filter(p => p.estado?.toLowerCase() === 'pendiente').length
+    
+  // LISTA DE PAGOS PENDIENTES
+  const listaPagosPendientes = pagos.filter(p => p.estado?.toLowerCase() === 'pendiente')
+  const cantidadPagosPendientes = listaPagosPendientes.length
 
   const karatecasFiltrados = karatecas.filter(k => k.nombre_apellidos?.toLowerCase().includes(busqueda.toLowerCase()))
 
@@ -151,7 +141,7 @@ export default function Dashboard({ onEditar }) {
         </div>
         <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200 flex items-center gap-4">
           <div className="w-12 h-12 rounded-full bg-red-50 flex items-center justify-center text-red-600 text-xl"><FaExclamationTriangle /></div>
-          <div><p className="text-xs font-bold text-gray-500 uppercase tracking-wider">Pagos Pendientes</p><p className="text-2xl font-extrabold text-gray-900">{pagosPendientes}</p></div>
+          <div><p className="text-xs font-bold text-gray-500 uppercase tracking-wider">Pagos Pendientes</p><p className="text-2xl font-extrabold text-gray-900">{cantidadPagosPendientes}</p></div>
         </div>
         <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200 flex items-center gap-4">
           <div className="w-12 h-12 rounded-full bg-purple-50 flex items-center justify-center text-purple-600 text-xl"><FaUsers /></div>
@@ -206,8 +196,9 @@ export default function Dashboard({ onEditar }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 shrink-0">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 shrink-0">
         
+        {/* COLUMNA 1: PALOS PENDIENTES */}
         <div className="bg-white rounded-xl shadow-sm border border-red-200 flex flex-col h-96">
           <div className="p-4 border-b border-red-200 bg-red-50 flex items-center gap-3 rounded-t-xl">
             <FaExclamationCircle className="text-red-600 text-lg" />
@@ -223,7 +214,6 @@ export default function Dashboard({ onEditar }) {
               <div className="flex flex-col gap-3">
                 {tecnicosDeudores.map(tecnico => (
                   <div key={tecnico.id} className="flex flex-col rounded-lg border border-red-100 bg-red-50/30 overflow-hidden shadow-sm">
-                    
                     <div 
                       className="flex justify-between items-center p-3 cursor-pointer hover:bg-red-100/50 transition-colors"
                       onClick={() => setTecnicoExpandido(tecnicoExpandido === tecnico.id ? null : tecnico.id)}
@@ -233,7 +223,6 @@ export default function Dashboard({ onEditar }) {
                       </span>
                       <div className="flex items-center gap-2">
                         <span className="bg-red-100 text-red-800 font-extrabold px-2.5 py-0.5 rounded text-sm">{tecnico.palosDebidos}</span>
-                        <span className="text-xs text-gray-600">sesiones</span>
                         <span className="text-gray-400 text-xs ml-1">
                           {tecnicoExpandido === tecnico.id ? <FaChevronUp /> : <FaChevronDown />}
                         </span>
@@ -253,7 +242,6 @@ export default function Dashboard({ onEditar }) {
                         ))}
                       </div>
                     )}
-
                   </div>
                 ))}
               </div>
@@ -261,34 +249,50 @@ export default function Dashboard({ onEditar }) {
           </div>
         </div>
 
-        <div className="bg-white rounded-xl shadow-sm border border-blue-200 flex flex-col h-96 relative">
-          <div className="p-4 border-b border-blue-200 bg-blue-50 flex justify-between items-center rounded-t-xl">
-            <div className="flex items-center gap-3">
-              <FaCalendarAlt className="text-blue-600 text-lg" />
-              <h2 className="font-bold text-blue-900">Agenda Deportiva</h2>
-            </div>
-            <button onClick={() => setMostrarFormEvento(!mostrarFormEvento)} className="flex items-center gap-1 bg-blue-600 text-white font-bold text-xs px-3 py-1.5 rounded-lg hover:bg-blue-700 shadow-sm transition-colors">
-              <FaPlus /> Añadir
-            </button>
+        {/* COLUMNA 2: PAGOS PENDIENTES */}
+        <div className="bg-white rounded-xl shadow-sm border border-orange-200 flex flex-col h-96">
+          <div className="p-4 border-b border-orange-200 bg-orange-50 flex items-center gap-3 rounded-t-xl">
+            <FaFileInvoiceDollar className="text-orange-600 text-lg" />
+            <h2 className="font-bold text-orange-900">Deudas Alumnos</h2>
           </div>
+          <div className="p-4 overflow-y-auto">
+            {listaPagosPendientes.length === 0 ? (
+              <div className="flex flex-col items-center justify-center h-full text-gray-400 opacity-80 pt-10">
+                <FaMoneyBillWave className="text-4xl mb-3 text-gray-300" />
+                <p className="text-sm font-medium">No hay deudas pendientes.</p>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-3">
+                {listaPagosPendientes.map(pago => {
+                  const fechaObj = new Date(pago.fecha);
+                  const mesStr = fechaObj.toLocaleString('es-ES', { month: 'short' }).toUpperCase();
+                  
+                  return (
+                    <div key={pago.id} className="flex items-center justify-between p-3 rounded-xl border border-orange-100 bg-white shadow-sm hover:border-orange-300 transition-colors">
+                      <div className="flex flex-col">
+                        <span className="font-bold text-gray-800 text-sm truncate">{pago.nombre_apellidos}</span>
+                        <div className="flex items-center gap-2 mt-0.5">
+                          <span className="text-xs text-orange-600 font-bold bg-orange-50 px-2 py-0.5 rounded">{pago.tipo_pago}</span>
+                          <span className="text-[10px] text-gray-400 font-bold uppercase">{mesStr}</span>
+                        </div>
+                      </div>
+                      <div className="font-black text-red-600 text-base shrink-0">
+                        {pago.importe} €
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+        </div>
 
-          {mostrarFormEvento && (
-            <form onSubmit={handleGuardarEvento} className="absolute top-[60px] left-0 w-full bg-white border-b border-blue-200 p-4 shadow-lg z-20 flex flex-col gap-3">
-              <div className="flex gap-2">
-                <input type="text" required placeholder="Título (Ej: Reunión)" className="flex-1 p-2 text-sm border rounded bg-gray-50 focus:bg-white outline-none" value={nuevoEvento.titulo} onChange={e => setNuevoEvento({...nuevoEvento, titulo: e.target.value})} />
-                <input type="date" required className="p-2 text-sm border rounded bg-gray-50 focus:bg-white outline-none" value={nuevoEvento.fecha} onChange={e => setNuevoEvento({...nuevoEvento, fecha: e.target.value})} />
-                <select className="p-2 text-sm border rounded bg-gray-50 focus:bg-white outline-none" value={nuevoEvento.tipo} onChange={e => setNuevoEvento({...nuevoEvento, tipo: e.target.value})}>
-                  <option value="festivo">Festivo</option>
-                  <option value="reunion">Reunión</option>
-                  <option value="general">Otro</option>
-                </select>
-              </div>
-              <div className="flex justify-end gap-2">
-                <button type="button" onClick={() => setMostrarFormEvento(false)} className="text-xs text-gray-500 font-bold px-3 hover:text-gray-700 transition-colors">Cancelar</button>
-                <button type="submit" className="bg-blue-600 text-white font-bold text-xs px-4 py-2 rounded hover:bg-blue-700 shadow-sm transition-colors">Guardar Evento</button>
-              </div>
-            </form>
-          )}
+        {/* COLUMNA 3: AGENDA (BOTÓN AÑADIR ELIMINADO) */}
+        <div className="bg-white rounded-xl shadow-sm border border-blue-200 flex flex-col h-96 relative">
+          <div className="p-4 border-b border-blue-200 bg-blue-50 flex items-center gap-3 rounded-t-xl">
+            <FaCalendarAlt className="text-blue-600 text-lg" />
+            <h2 className="font-bold text-blue-900">Agenda Deportiva</h2>
+          </div>
 
           <div className="p-4 overflow-y-auto">
             {agendaEventos.length === 0 ? (
@@ -305,12 +309,10 @@ export default function Dashboard({ onEditar }) {
                   
                   return (
                     <div key={evento.id} className={`flex items-center gap-4 p-3 rounded-xl border ${evento.border} ${evento.bg} hover:brightness-95 transition-all group shadow-sm`}>
-                      
                       <div className="flex flex-col items-center justify-center w-12 h-12 bg-white rounded-lg shadow-sm border border-gray-200 shrink-0">
                         <span className="text-[10px] uppercase text-gray-500 font-bold leading-none mt-1">{mesStr}</span>
                         <span className="text-lg font-black text-gray-900">{dia}</span>
                       </div>
-                      
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
                           <span className={`${evento.color}`}>{evento.icono}</span>
@@ -318,7 +320,6 @@ export default function Dashboard({ onEditar }) {
                         </div>
                         <p className="text-xs text-gray-500 font-medium truncate ml-6">{evento.subtitulo}</p>
                       </div>
-
                       {evento.tipo === 'extra' && (
                         <button onClick={() => handleBorrarEvento(evento.originalId)} className="text-gray-400 hover:text-red-500 opacity-0 group-hover:opacity-100 p-2 shrink-0 transition-opacity" title="Eliminar evento manual">
                           <FaTrash />

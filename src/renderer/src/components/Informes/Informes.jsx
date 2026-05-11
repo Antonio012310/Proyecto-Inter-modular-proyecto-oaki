@@ -5,7 +5,8 @@ import {
   FaUsers, FaCreditCard, FaGraduationCap, FaInfoCircle 
 } from 'react-icons/fa'
 
-export default function Informes() {
+// Recibimos la función onImportSuccess por props desde App.jsx
+export default function Informes({ onImportSuccess }) {
 
   const handleExport = async () => {
     try {
@@ -17,23 +18,34 @@ export default function Informes() {
         })
       }
     } catch (error) {
-      toast.error('Error al exportar la base de datos')
+      toast.error('Error al exportar los datos')
     }
   }
 
   const handleImport = async () => {
     const confirmar = window.confirm(
-      "ATENCIÓN CRÍTICA:\n\nVas a restaurar una copia de seguridad. Esto BORRARÁ todos los datos actuales y los sustituirá por los de la copia.\n\n¿Estás totalmente seguro?"
+      "¿ESTÁS SEGURO?\n\nEsta acción borrará todos los datos actuales y los sustituirá por el archivo seleccionado.\n\nEsta acción no se puede deshacer."
     )
     
     if (confirmar) {
       try {
         const success = await window.api.importDB()
+        
         if (success) {
-          toast.success('Base de datos restaurada con éxito.')
+          // Lanza el mensaje verde directamente desde aquí
+          toast.success('¡Base de Datos Restaurada con éxito!', { 
+            duration: 5000, 
+            icon: '✅',
+            style: { background: '#10b981', color: '#fff', fontWeight: 'bold' }
+          });
+          
+          // Llama a App.jsx para que recargue el Dashboard de fondo
+          if (onImportSuccess) {
+            onImportSuccess();
+          }
         }
       } catch (error) {
-        toast.error('Error al importar la base de datos')
+        toast.error('Error crítico al importar los datos')
       }
     }
   }
@@ -50,7 +62,7 @@ export default function Informes() {
   return (
     <div className="flex flex-col h-full max-w-6xl mx-auto overflow-y-auto pb-10 pr-2">
       
-      <div className="mb-8">
+      <div className="mb-8 text-center md:text-left">
         <h1 className="text-3xl font-extrabold text-gray-900">Centro de Informes y Sistema</h1>
         <p className="text-gray-500 mt-1 font-medium">Gestiona las copias de seguridad y exporta datos del club</p>
       </div>
@@ -63,13 +75,13 @@ export default function Informes() {
               <FaDatabase className="text-xl" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-gray-900">Copia de Seguridad</h2>
-              <p className="text-xs text-gray-400 font-bold uppercase tracking-wider">Mantenimiento</p>
+              <h2 className="text-xl font-bold text-gray-900">Seguridad</h2>
+              <p className="text-xs text-gray-400 font-bold uppercase tracking-wider">Archivos JSON</p>
             </div>
           </div>
 
           <p className="text-sm text-gray-600 mb-8 leading-relaxed">
-            Utiliza estas herramientas para proteger la información de tu club. Se recomienda realizar una copia de seguridad en un pendrive externo al menos una vez a la semana.
+            Protege la información de tu club exportando una copia de seguridad periódicamente.
           </p>
 
           <div className="mt-auto flex flex-col gap-4">
@@ -78,7 +90,7 @@ export default function Informes() {
               className="w-full flex items-center justify-center gap-3 bg-gray-900 hover:bg-black text-white font-bold py-4 px-6 rounded-xl transition-all shadow-md active:scale-95"
             >
               <FaFileExport className="text-lg" />
-              Exportar Base de Datos (.sqlite)
+              Exportar Datos (.json)
             </button>
 
             <button 
@@ -86,7 +98,7 @@ export default function Informes() {
               className="w-full flex items-center justify-center gap-3 bg-white hover:bg-red-50 text-red-600 border-2 border-red-100 font-bold py-4 px-6 rounded-xl transition-all active:scale-95"
             >
               <FaFileImport className="text-lg" />
-              Restaurar Copia de Seguridad
+              Importar Datos (.json)
             </button>
           </div>
         </div>
@@ -97,38 +109,23 @@ export default function Informes() {
               <FaFilePdf className="text-xl" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-gray-900">Documentación PDF</h2>
-              <p className="text-xs text-gray-400 font-bold uppercase tracking-wider">Exportación</p>
+              <h2 className="text-xl font-bold text-gray-900">Informes PDF</h2>
+              <p className="text-xs text-gray-400 font-bold uppercase tracking-wider">Impresión</p>
             </div>
           </div>
 
-          <p className="text-sm text-gray-600 mb-6 leading-relaxed">
-            Selecciona el tipo de informe que deseas generar. Los documentos se abrirán automáticamente en tu lector de PDF para imprimir.
-          </p>
-
           <div className="grid grid-cols-1 gap-3">
-            <button 
-              onClick={() => avisoPDF('Karatecas')}
-              className="flex items-center gap-4 p-4 rounded-xl border border-gray-100 hover:bg-gray-50 text-gray-700 font-bold transition-colors group"
-            >
+            <button onClick={() => avisoPDF('Karatecas')} className="flex items-center gap-4 p-4 rounded-xl border border-gray-100 hover:bg-gray-50 text-gray-700 font-bold transition-colors group">
               <FaUsers className="text-blue-500 group-hover:scale-110 transition-transform" />
-              <span>Listado Completo de Alumnos</span>
+              <span>Listado de Alumnos</span>
             </button>
-
-            <button 
-              onClick={() => avisoPDF('Pagos')}
-              className="flex items-center gap-4 p-4 rounded-xl border border-gray-100 hover:bg-gray-50 text-gray-700 font-bold transition-colors group"
-            >
+            <button onClick={() => avisoPDF('Pagos')} className="flex items-center gap-4 p-4 rounded-xl border border-gray-100 hover:bg-gray-50 text-gray-700 font-bold transition-colors group">
               <FaCreditCard className="text-green-500 group-hover:scale-110 transition-transform" />
-              <span>Informe de Ingresos y Deudas</span>
+              <span>Estado de Pagos</span>
             </button>
-
-            <button 
-              onClick={() => avisoPDF('Exámenes')}
-              className="flex items-center gap-4 p-4 rounded-xl border border-gray-100 hover:bg-gray-50 text-gray-700 font-bold transition-colors group"
-            >
+            <button onClick={() => avisoPDF('Exámenes')} className="flex items-center gap-4 p-4 rounded-xl border border-gray-100 hover:bg-gray-50 text-gray-700 font-bold transition-colors group">
               <FaGraduationCap className="text-purple-500 group-hover:scale-110 transition-transform" />
-              <span>Actas de Exámenes de Grado</span>
+              <span>Actas de Exámenes</span>
             </button>
           </div>
         </div>
@@ -138,7 +135,7 @@ export default function Informes() {
       <div className="mt-8 p-4 bg-blue-50 rounded-xl border border-blue-100 flex items-center gap-4">
         <FaInfoCircle className="text-blue-600 text-3xl shrink-0" />
         <p className="text-sm text-blue-800 font-medium">
-          Los archivos de base de datos exportados tienen extensión <strong>.sqlite</strong>. Puedes guardarlos con cualquier nombre, pero no intentes abrirlos manualmente fuera de esta aplicación.
+          Al importar datos, la aplicación se refrescará automáticamente para mostrar la nueva información.
         </p>
       </div>
 
