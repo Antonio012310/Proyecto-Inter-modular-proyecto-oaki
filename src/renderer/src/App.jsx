@@ -15,8 +15,8 @@ import Diario from './components/Diario/Diario'
 
 export default function App() {
   const [seccionActiva, setSeccionActiva] = useState('dashboard')
+  const [karatecaAEditar, setKaratecaAEditar] = useState(null)
   const [logoBase64, setLogoBase64] = useState(null)
-  
   const [config, setConfig] = useState({ titulo: 'CLUB DEPORTIVO', subtitulo: 'OAKI' })
   const fileInputRef = useRef(null)
 
@@ -24,12 +24,18 @@ export default function App() {
     const init = async () => {
       const L = await window.api.loadLogo()
       if (L) setLogoBase64(L)
-      
       const C = await window.api.loadConfig()
       if (C) setConfig(C)
     }
     init()
   }, [])
+
+  const saltarAEdicion = (karateca) => {
+    setKaratecaAEditar(karateca)
+    setSeccionActiva('karatecas')
+  }
+
+  const limpiarEdicion = () => setKaratecaAEditar(null)
 
   const handleLogoUpload = async (e) => {
     const file = e.target.files[0]
@@ -62,7 +68,6 @@ export default function App() {
       <aside className="w-64 bg-slate-900 text-white flex flex-col shadow-xl z-10">
         <div className="p-5 mb-2">
           <div className="flex items-center gap-3 group">
-            {/* LOGO CLICABLE */}
             <div 
               className="relative w-12 h-12 bg-white rounded-xl flex items-center justify-center p-1 overflow-hidden cursor-pointer shrink-0"
               onClick={() => fileInputRef.current.click()}
@@ -72,7 +77,6 @@ export default function App() {
                 <span className="text-[8px] font-bold text-white text-center">CAMBIAR</span>
               </div>
             </div>
-            {/* TEXTOS CLICABLES */}
             <div className="cursor-pointer hover:bg-slate-800 p-1.5 rounded transition-colors flex-1" onClick={editNombre} title="Clic para editar nombres">
               <h1 className="font-extrabold text-sm leading-tight tracking-wide">{config.titulo}</h1>
               <p className="text-blue-400 text-xs font-bold">{config.subtitulo}</p>
@@ -82,10 +86,10 @@ export default function App() {
         </div>
 
         <nav className="flex-1 flex flex-col gap-1 px-3 overflow-y-auto pb-4">
-          <div className={getNavClass('dashboard')} onClick={() => setSeccionActiva('dashboard')}><FaChartPie /> <span>Dashboard</span></div>
+          <div className={getNavClass('dashboard')} onClick={() => { setSeccionActiva('dashboard'); limpiarEdicion(); }}><FaChartPie /> <span>Dashboard</span></div>
           
           <p className="px-3 mt-4 mb-2 text-[10px] font-bold text-slate-500 uppercase tracking-wider">Gestión</p>
-          <div className={getNavClass('karatecas')} onClick={() => setSeccionActiva('karatecas')}><FaUsers /> <span>Karatecas</span></div>
+          <div className={getNavClass('karatecas')} onClick={() => { setSeccionActiva('karatecas'); limpiarEdicion(); }}><FaUsers /> <span>Karatecas</span></div>
           <div className={getNavClass('pagos')} onClick={() => setSeccionActiva('pagos')}><FaCreditCard /> <span>Pagos</span></div>
           <div className={getNavClass('grupos')} onClick={() => setSeccionActiva('grupos')}><FaLayerGroup /> <span>Grupos</span></div>
           <div className={getNavClass('horarios')} onClick={() => setSeccionActiva('horarios')}><FaCalendarAlt /> <span>Horarios</span></div>
@@ -101,8 +105,8 @@ export default function App() {
       </aside>
 
       <main className="flex-1 p-8 overflow-y-auto bg-slate-50">
-        {seccionActiva === 'dashboard' && <Dashboard />}
-        {seccionActiva === 'karatecas' && <Karatecas />}
+        {seccionActiva === 'dashboard' && <Dashboard onEditar={saltarAEdicion} />}
+        {seccionActiva === 'karatecas' && <Karatecas inicialAEditar={karatecaAEditar} onCancelar={limpiarEdicion} />}
         {seccionActiva === 'pagos' && <Pagos />}
         {seccionActiva === 'grupos' && <Grupos />}
         {seccionActiva === 'horarios' && <Horarios />}
