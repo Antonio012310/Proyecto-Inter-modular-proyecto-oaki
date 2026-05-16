@@ -16,7 +16,11 @@ export default function Grupos() {
     try {
       setGrupos(await window.api.getGrupos())
       const todosKaratecas = await window.api.getKaratecas()
-      setTecnicos(todosKaratecas.filter(k => k.tipo === 'tecnico'))
+      
+      // SOLUCIÓN: Hacemos el filtro ignorando mayúsculas y aceptando tanto "técnico" como "tecnico"
+      setTecnicos(todosKaratecas.filter(k => 
+        k.tipo && (k.tipo.toLowerCase() === 'técnico' || k.tipo.toLowerCase() === 'tecnico')
+      ))
     } catch (error) { console.error(error) }
   }
 

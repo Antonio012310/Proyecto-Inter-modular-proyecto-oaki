@@ -1,6 +1,9 @@
 node_modules
 dist
-out
+out/
+dist_installers/
 .DS_Store
 .eslintcache
 *.log*
+*.exe
+*.db

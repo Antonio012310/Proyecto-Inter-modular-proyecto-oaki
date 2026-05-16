@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react'
 import toast, { Toaster } from 'react-hot-toast'
 import { 
   FaChartPie, FaUsers, FaCreditCard, FaLayerGroup, 
-  FaCalendarAlt, FaGraduationCap, FaTrophy, FaFilePdf, FaBook, FaTimes, FaCog, FaCamera
+  FaCalendarAlt, FaGraduationCap, FaTrophy, FaFilePdf, FaBook, FaTimes, FaCog, FaImage
 } from 'react-icons/fa'
 
 import Dashboard from './components/Dashboard/Dashboard'
@@ -20,12 +20,10 @@ export default function App() {
   const [karatecaAEditar, setKaratecaAEditar] = useState(null)
   
   const [logoBase64, setLogoBase64] = useState(null)
-  const [config, setConfig] = useState({ titulo: 'CLUB DEPORTIVO', subtitulo: 'OAKI' })
+  const [config, setConfig] = useState({ titulo: 'DOJO', subtitulo: 'MANAGER' })
   const [mostrarModalConfig, setMostrarModalConfig] = useState(false)
   const [tempConfig, setTempConfig] = useState({ titulo: '', subtitulo: '' })
   const fileInputRef = useRef(null)
-  
-  // Clave para refrescar la app sin recargar el navegador
   const [refreshKey, setRefreshKey] = useState(0)
 
   useEffect(() => {
@@ -40,7 +38,6 @@ export default function App() {
     init()
   }, [])
 
-  // Esta es la función que llamará 'Informes' cuando acabe de importar
   const recargarAppTrasImportar = () => {
     setRefreshKey(prev => prev + 1);
     setSeccionActiva('dashboard');
@@ -119,9 +116,7 @@ export default function App() {
         {seccionActiva === 'examenes' && <Examenes />}
         {seccionActiva === 'competiciones' && <Competiciones />}
         {seccionActiva === 'diario' && <Diario />}
-        
-        {/* Le pasamos la función al componente de Informes */}
-        {seccionActiva === 'informes' && <Informes onImportSuccess={recargarAppTrasImportar} />} 
+        {seccionActiva === 'informes' && <Informes onImportSuccess={recargarAppTrasImportar} config={config} />} 
       </main>
 
       {/* MODAL EDICIÓN RÁPIDA */}
@@ -150,7 +145,7 @@ export default function App() {
             <form onSubmit={guardarConfiguracion} className="p-6 flex flex-col gap-6">
               <div className="flex flex-col items-center gap-3">
                 <div className="relative w-24 h-24 bg-gray-100 border-2 border-dashed border-gray-300 rounded-xl flex items-center justify-center cursor-pointer hover:border-blue-500 hover:bg-blue-50 transition-colors overflow-hidden group" onClick={() => fileInputRef.current.click()}>
-                  {logoBase64 ? <img src={logoBase64} className="w-full h-full object-contain p-2" /> : <FaCamera className="text-3xl text-gray-300 group-hover:text-blue-400" />}
+                  {logoBase64 ? <img src={logoBase64} className="w-full h-full object-contain p-2" /> : <FaImage className="text-3xl text-gray-300 group-hover:text-blue-400" />}
                   <div className="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"><span className="text-[10px] font-bold text-white tracking-widest">SUBIR</span></div>
                 </div>
                 <input type="file" accept=".png,.jpg,.jpeg" className="hidden" ref={fileInputRef} onChange={handleLogoUpload} />

@@ -2,7 +2,8 @@ import Database from 'better-sqlite3'
 import path from 'path'
 import { app } from 'electron'
 
-const dbPath = path.join(app.getPath('userData'), 'oaki_club.db')
+// --- SOLUCIÓN: Cambiado el nombre a Club_db.db para limpiar esquemas antiguos ---
+const dbPath = path.join(app.getPath('userData'), 'Club_db.db')
 const db = new Database(dbPath)
 
 export function initDB() {
@@ -30,7 +31,7 @@ export function updateKarateca(data) {
   return stmt.run(limpiar(data.nombre_apellidos), limpiar(data.dni), limpiar(data.fecha_nacimiento), limpiar(data.direccion), limpiar(data.telefono), limpiar(data.email), limpiar(data.licencia_federativa), limpiar(data.proteccion_datos), limpiar(data.derechos_imagen), limpiar(data.tipo), limpiar(data.grados), limpiar(data.titulaciones), limpiar(data.categoria), limpiar(data.ficha_medica), limpiar(data.tutor_1), limpiar(data.tutor_1_telefono), limpiar(data.tutor_2), limpiar(data.tutor_2_telefono), limpiar(data.custodia), limpiar(data.grupo_id), data.id).changes;
 }
 export function deleteKarateca(id) { return db.prepare('DELETE FROM karatecas WHERE id = ?').run(id).changes }
-export function getGrupos() { return db.prepare('SELECT * FROM grupos').all() }
+export function getGrupos() { return db.prepare(`SELECT grupos.*, t1.nombre_apellidos as nombre_tecnico_1, t2.nombre_apellidos as nombre_tecnico_2 FROM grupos LEFT JOIN karatecas t1 ON grupos.tecnico_principal_id = t1.id LEFT JOIN karatecas t2 ON grupos.tecnico_secundario_id = t2.id`).all(); }
 export function addGrupo(data) { return db.prepare('INSERT INTO grupos (nombre, tipo_grupo, tecnico_principal_id, tecnico_secundario_id) VALUES (?, ?, ?, ?)').run(data.nombre, data.tipo_grupo, data.tecnico_principal_id || null, data.tecnico_secundario_id || null).lastInsertRowid }
 export function updateGrupo(data) { return db.prepare('UPDATE grupos SET nombre=?, tipo_grupo=?, tecnico_principal_id=?, tecnico_secundario_id=? WHERE id=?').run(data.nombre, data.tipo_grupo, data.tecnico_principal_id || null, data.tecnico_secundario_id || null, data.id).changes }
 export function deleteGrupo(id) { return db.prepare('DELETE FROM grupos WHERE id = ?').run(id).changes }
@@ -61,7 +62,19 @@ export function addExamen(data) { return db.prepare('INSERT INTO examenes (karat
 export function updateExamen(data) { return db.prepare('UPDATE examenes SET karateca_id=?, fecha=?, cinturon=?, resultado=? WHERE id=?').run(data.karateca_id, data.fecha, data.cinturon, data.resultado, data.id).changes }
 export function deleteExamen(id) { return db.prepare('DELETE FROM examenes WHERE id = ?').run(id).changes }
 
-export function getCompeticiones() { return db.prepare('SELECT * FROM competiciones').all() }
+// --- COMPETICIONES ---
+export function getCompeticiones() { 
+  return db.prepare('SELECT competiciones.*, karatecas.nombre_apellidos FROM competiciones JOIN karatecas ON competiciones.karateca_id = karatecas.id').all() 
+}
+export function addCompeticion(data) { 
+  return db.prepare('INSERT INTO competiciones (karateca_id, nombre_torneo, fecha, modalidad, clasificacion) VALUES (?, ?, ?, ?, ?)').run(data.karateca_id, data.nombre_torneo, data.fecha, data.modalidad, data.clasificacion).lastInsertRowid 
+}
+export function updateCompeticion(data) { 
+  return db.prepare('UPDATE competiciones SET karateca_id=?, nombre_torneo=?, fecha=?, modalidad=?, clasificacion=? WHERE id=?').run(data.karateca_id, data.nombre_torneo, data.fecha, data.modalidad, data.clasificacion, data.id).changes 
+}
+export function deleteCompeticion(id) { 
+  return db.prepare('DELETE FROM competiciones WHERE id = ?').run(id).changes 
+}
 
 // --- PALOS (AÑADIDOS) ---
 export function getPalos() { return db.prepare('SELECT * FROM palos').all() }

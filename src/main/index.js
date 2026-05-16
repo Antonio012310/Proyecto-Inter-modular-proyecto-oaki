@@ -10,7 +10,7 @@ import {
   getGrupos, addGrupo, updateGrupo, deleteGrupo, 
   getHorarios, addHorario, updateHorario, deleteHorario, 
   getExamenes, addExamen, updateExamen, deleteExamen,
-  getCompeticiones, 
+  getCompeticiones, addCompeticion, updateCompeticion, deleteCompeticion, // <-- AÑADIDO AQUÍ
   getPalos, addPalo, updatePalo, deletePalo,
   getEventos, addEvento, deleteEvento, 
   getDiario, saveDiario,
@@ -69,12 +69,16 @@ app.whenReady().then(() => {
 
   ipcMain.handle('get-horarios', () => getHorarios())
   ipcMain.handle('add-horario', (_, d) => addHorario(d))
-  ipcMain.handle('update-horario', (_, d) => updateHorario(d)) // <- SOLUCIONADO
+  ipcMain.handle('update-horario', (_, d) => updateHorario(d)) 
   ipcMain.handle('delete-horario', (_, id) => deleteHorario(id))
   
+  // --- COMPETICIONES (SOLUCIONADO) ---
   ipcMain.handle('get-competiciones', () => getCompeticiones())
+  ipcMain.handle('add-competicion', (_, d) => addCompeticion(d))
+  ipcMain.handle('update-competicion', (_, d) => updateCompeticion(d))
+  ipcMain.handle('delete-competicion', (_, id) => deleteCompeticion(id))
 
-  // PALOS (SOLUCIONADO)
+  // --- PALOS ---
   ipcMain.handle('get-palos', () => getPalos())
   ipcMain.handle('add-palo', (_, d) => addPalo(d))
   ipcMain.handle('update-palo', (_, d) => updatePalo(d))

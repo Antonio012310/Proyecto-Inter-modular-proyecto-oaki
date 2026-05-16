@@ -19,11 +19,38 @@
     "package": "electron-forge package",
     "make": "electron-forge make"
   },
+  "build": {
+    "appId": "com.dojomanager.app",
+    "productName": "DojoManager",
+    "directories": {
+      "output": "dist_installers"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "resources/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "DojoManager",
+      "uninstallDisplayName": "Desinstalar DojoManager"
+    },
+    "mac": {
+      "target": "dmg",
+      "icon": "resources/icon.png"
+    },
+    "linux": {
+      "target": "AppImage",
+      "icon": "resources/icon.png"
+    }
+  },
   "dependencies": {
     "@electron-toolkit/preload": "^3.0.2",
     "@electron-toolkit/utils": "^4.0.0",
     "better-sqlite3": "^12.6.2",
     "electron-squirrel-startup": "^1.0.1",
+    "jspdf": "^2.5.1",
     "jspdf-autotable": "^5.0.7",
     "react-hot-toast": "^2.6.0",
     "react-icons": "^5.6.0",
@@ -44,6 +71,7 @@
     "@vitejs/plugin-react": "^5.1.1",
     "autoprefixer": "^10.4.27",
     "electron": "^39.2.6",
+    "electron-builder": "^26.8.1",
     "electron-vite": "^5.0.0",
     "eslint": "^9.39.1",
     "eslint-plugin-react": "^7.37.5",
