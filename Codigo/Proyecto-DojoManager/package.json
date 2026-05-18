@@ -19,6 +19,22 @@
     "package": "electron-forge package",
     "make": "electron-forge make"
   },
+  "config": {
+    "forge": {
+      "packagerConfig": {
+        "icon": "./resources/icon"
+      },
+      "makers": [
+        {
+          "name": "@electron-forge/maker-squirrel",
+          "config": {
+            "name": "DojoManager",
+            "setupIcon": "./resources/icon.ico"
+          }
+        }
+      ]
+    }
+  },
   "build": {
     "appId": "com.dojomanager.app",
     "productName": "DojoManager",
@@ -27,7 +43,7 @@
     },
     "win": {
       "target": "nsis",
-      "icon": "resources/icon.png"
+      "icon": "resources/icon.ico"
     },
     "nsis": {
       "oneClick": false,

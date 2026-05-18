@@ -1,0 +1,22 @@
+directories:
+  output: dist_installers
+  buildResources: build
+appId: com.dojomanager.app
+productName: DojoManager
+win:
+  target: nsis
+  icon: resources/icon.ico
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  shortcutName: DojoManager
+  uninstallDisplayName: Desinstalar DojoManager
+mac:
+  target: dmg
+  icon: resources/icon.png
+linux:
+  target: AppImage
+  icon: resources/icon.png
+files: []
+electronVersion: 39.6.1

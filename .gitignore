@@ -1,9 +1,12 @@
-node_modules
-dist
-out/
-dist_installers/
-.DS_Store
-.eslintcache
-*.log*
+# Ignorar dependencias pesadas
+**/node_modules/
 *.exe
+
+# Ignorar carpetas de compilación automáticas de Electron
+**/out/
+**/dist/
+**/dist_installers/win-unpacked/
+
+# Ignorar archivos de base de datos locales para que no pesen
 *.db
+*.db-journal
